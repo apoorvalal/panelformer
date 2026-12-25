@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "panelformer"
+version = "0.1.0"
+description = "Counterfactual prediction and ATT estimation in panel data"
+authors = [{name = "Apoorva Lal"}]
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+dependencies = [
+    "numpy>=1.26",
+    "torch>=2.6",
+    "safetensors>=0.4.3",
+    "huggingface-hub>=0.25",
+]
+
+[project.optional-dependencies]
+train = ["pypanelsim @ git+https://github.com/apoorvalal/pypanelsim.git@8cdbb0d6b80f2fcea27c61cc6446d5102a546ad8"]
+test = ["pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/apoorvalal/panelformer"
+Issues = "https://github.com/apoorvalal/panelformer/issues"
+Weights = "https://huggingface.co/meanmrmustard/panelformer"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+panelformer = ["bucket_means.npy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

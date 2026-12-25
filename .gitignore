@@ -1,0 +1,12 @@
+.venv/
+.idea/
+__pycache__/
+*.egg-info/
+*.pt
+*.pth
+*.safetensors
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+runs/

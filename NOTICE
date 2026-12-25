@@ -1,0 +1,10 @@
+PanelFormer
+Copyright 2026 Apoorva Lal
+
+This distribution incorporates and modifies the Apache-2.0 MatrixFormer
+network and output bins by the MatrixFormer / TabImpute authors.
+https://github.com/jacobf18/tabular
+https://huggingface.co/Tabimpute/TabImpute/tree/727574989ddebe71860141c9a8b9f6e7958e3cce/matrixformer/impute
+
+Changes include training on simulated causal panels, a differentiable
+masked-cell decoder, full-panel inference, and an ATT interface.
