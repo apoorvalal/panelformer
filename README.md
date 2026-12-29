@@ -2,7 +2,9 @@
 
 Estimate the average treatment effect on the treated (ATT) from a matrix of outcomes and a matrix of treatment indicators. PanelFormer predicts the untreated outcome in every treated cell, subtracts it from the recorded outcome, and averages the differences. The estimate is in the original outcome units.
 
-The package accompanies [*Counterfactual Prediction in Panel Data via Tailored Pretraining*](https://lalten.org/quomodoc/docs/panelformer) by Apoorva Lal. The [public checkpoint](https://huggingface.co/meanmrmustard/panelformer) is the first warm-start fit, seed 7201 at epoch 50. Its pooled ATT RMSE on the 25 published panels is 0.139. The paper pools squared errors over three fits and reports 0.143.
+The package accompanies [*Counterfactual Prediction in Panel Data via Tailored Pretraining*](https://lalten.org/quomodoc/docs/panelformer) by Apoorva Lal. The [public checkpoint](https://huggingface.co/meanmrmustard/panelformer) is the first warm-start fit, seed 7201 at epoch 50. Its pooled ATT RMSE is 0.139 on the 25 validation studies and 0.194 on the 14 test studies.
+
+[Replicate the paper](experiments/README.md) · [Manuscript and plotting code](paper/warm-start.qmd) · [Training and evaluation](experiments/full-grid/README.md)
 
 ## Install
 

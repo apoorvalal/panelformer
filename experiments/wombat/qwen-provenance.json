@@ -1,0 +1,160 @@
+{
+  "fit_seed": 7201,
+  "pilot_seed": 7291,
+  "tune_seed": 920064,
+  "synthetic_seed": 920500,
+  "tune_sha256": "e706707cd5d8744d8e0d5b00cfb05d69bac1071195c37c27ee5e9cb471336717",
+  "models": {
+    "wombat-qwen": {
+      "model": "Qwen/Qwen2.5-0.5B",
+      "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "pin": "base/revision.json",
+      "epochs": 100,
+      "peak_numeric": 3e-05,
+      "backbone_update": "full",
+      "peak_lora": null,
+      "peak_backbone": 3e-06,
+      "trainable": 358373122,
+      "checkpoints": [
+        {
+          "epoch": 10,
+          "step": 2500,
+          "stream_hash": "9929eab456c2d586b903ff9577b1282ad9cc8737e77036e25d8f61624da6e918",
+          "sha": "4106a866e331b79ee63bd2cfd91ad8b85be67157d15081026950317e980996fa",
+          "state_sha": "e67d9ae367020cc30c2934d5677b3768a674ba5cdf2c3d7878a339ec60745372"
+        },
+        {
+          "epoch": 20,
+          "step": 5000,
+          "stream_hash": "124179a27c5fe37916601e033ce3874d352cb7a1937eae2bd86335aa80e2db7f",
+          "sha": "3f0e1b8a7f500d0141b1cab401ca5d89a13376754623a5866d443a47ab029bad",
+          "state_sha": "bce9e98a75662119649aba0f13b8821b212c069722d07a599631038f81330002"
+        },
+        {
+          "epoch": 30,
+          "step": 7500,
+          "stream_hash": "3729d5a2ea780826ee95cce4e6ad98fc4942d9d100f9f817bb62583905ba90c9",
+          "sha": "8185735f59544d8b89c629add32ddf288532706f36517ae94173033162bcf836",
+          "state_sha": "a8e5d620af3889c6028970bba40a1808d8eee37a250dd2550a2cb172e2c7e7a0"
+        },
+        {
+          "epoch": 40,
+          "step": 10000,
+          "stream_hash": "d5996f6a5c02061183d02c09c3f5c1f8ac3c3eeb6dc3d0509639e7eb83126ca0",
+          "sha": "a374e0af1ed9bf5550f5723203b2eb6d38ad7251c70c4fbde5d413d8a82a58d4",
+          "state_sha": "257f800ce7e0179241f0603d0d85dca4e4178bbd622423f2b73c724228c7138e"
+        },
+        {
+          "epoch": 50,
+          "step": 12500,
+          "stream_hash": "50492db8686afed8b20bca9fc35dd568d62d20289979ae5a385e97e85c715582",
+          "sha": "48ca8e5184b4b0412f3ad1b3fba6e21bf78bc5384aaad597740681013ef7d7a0",
+          "state_sha": "b6deb8ac924237f18d34fced6f3db5ac3c4313e1a3ae4f8c9fae6b9583140a38"
+        },
+        {
+          "epoch": 60,
+          "step": 15000,
+          "stream_hash": "a8c2b2edab5de5d9f1fb37e485ecacfee8d6dfbca10fda784feb3451b5c3d232",
+          "sha": "4de6c88cd70e8ccdfb95a265f9de2cd5176e7862754de6f8778ef571db01fa18",
+          "state_sha": "2522cf985c7190cd7a6d627a4a99b7217628cd24827f7608e0ca14abcc2b8f7e"
+        },
+        {
+          "epoch": 70,
+          "step": 17500,
+          "stream_hash": "9f32be46575a6c011a1aae80bde39e5e45cc76b8da5dbac37169202d68690aee",
+          "sha": "f5e091c14169939950600a276930796cbeb863fffd6c02105bb3ef0112df9b95",
+          "state_sha": "41c016a82d09e4185887653459bbf3fddaf15a57bce01327bd440eb72b8dfd01"
+        },
+        {
+          "epoch": 80,
+          "step": 20000,
+          "stream_hash": "080ac19708bd937b7f843a764050ad7f1787dd88bff69f71b2c745bc381a1f5e",
+          "sha": "93ca1876bb45c99c3ce68ded8005efdd0c887c9e9205d02ea2d216f3d4296059",
+          "state_sha": "2c6e819f44f43f012c6f8ebe458011c055ac1479774acfa3541e6d853bda4535"
+        },
+        {
+          "epoch": 90,
+          "step": 22500,
+          "stream_hash": "a3849c95c892e448c4cdd3b90756ee08eea5df80c431682354e18305680dc8e3",
+          "sha": "294f5f5a20b5c5e6108d969ac381247096f7757435772d915dd613f710e426ee",
+          "state_sha": "4e9b893067edb8c1c5ddacfd46da0c051e52ffc002260952398b345f19b3a6b5"
+        },
+        {
+          "epoch": 100,
+          "step": 25000,
+          "stream_hash": "c3e80bbe2c2250df2a20fe1d80d77f5729c72853d4a523646e1a08aa175d7a0c",
+          "sha": "6d0247935b81d05d971f6faa01b532d0d75f7d1e3731c4634e16688e09f69cf9",
+          "state_sha": "e7b7086ca90fb9e225d7adcf935e50b2fbe23190a79c48bb6677aa1fddacc38e"
+        }
+      ]
+    },
+    "wombat-qwen-large": {
+      "model": "Qwen/Qwen3-14B-Base",
+      "revision": "0b0bd3732e2c374d483664439ea334928b65f304",
+      "pin": "base/rev14.json",
+      "epochs": 50,
+      "peak_numeric": 0.0001,
+      "backbone_update": "Q/V LoRA",
+      "peak_lora": 0.0001,
+      "peak_backbone": 0.0,
+      "trainable": 7956610,
+      "lora_rank": 8,
+      "lora_alpha": 16,
+      "checkpoints": [
+        {
+          "epoch": 10,
+          "step": 2500,
+          "stream_hash": "9929eab456c2d586b903ff9577b1282ad9cc8737e77036e25d8f61624da6e918",
+          "sha": "6399cacb5cdf86c07bf7c37fef81afcc9b25c09c8473dfd9f470fa3da9a3cf43",
+          "state_sha": "48e1910fa7e88ab007f95752523c15fa509ff1cbba414d9569487bbf6ac1cd58"
+        },
+        {
+          "epoch": 20,
+          "step": 5000,
+          "stream_hash": "124179a27c5fe37916601e033ce3874d352cb7a1937eae2bd86335aa80e2db7f",
+          "sha": "3def1ff460ab724f005a52b038bd4eb77b677f943a55f92d6fefceb90aa2f3ba",
+          "state_sha": "471c8a90768cf2e755e311328ec7650536ab0140794290543c5b483da4a21160"
+        },
+        {
+          "epoch": 30,
+          "step": 7500,
+          "stream_hash": "3729d5a2ea780826ee95cce4e6ad98fc4942d9d100f9f817bb62583905ba90c9",
+          "sha": "ab3e57c3fd8433a1d8eb0098d2435df078d4f90b95c8dcc1df2fb8e075225efc",
+          "state_sha": "5838b44fb731d1260e5fa243011e0eba71218e0d855b6597ba772e2e273c8ce6"
+        },
+        {
+          "epoch": 40,
+          "step": 10000,
+          "stream_hash": "d5996f6a5c02061183d02c09c3f5c1f8ac3c3eeb6dc3d0509639e7eb83126ca0",
+          "sha": "9ecaa207395cff899c1607b6d8d744fe09cd762616ff147de9464bdf8f6095aa",
+          "state_sha": "0326dbeb1774a716823e6e929bcbf436aab544507f4c6b1101d9d1d05a783809"
+        },
+        {
+          "epoch": 50,
+          "step": 12500,
+          "stream_hash": "50492db8686afed8b20bca9fc35dd568d62d20289979ae5a385e97e85c715582",
+          "sha": "4c3df406270dbcca2061808493f44fe586e05fd848475deeac86fcc5ea23025c",
+          "state_sha": "e8fe6313e5895242b31a0fd37b4e45eabca98c872dbfb59d16f58e0986e82557"
+        }
+      ]
+    }
+  },
+  "files": {
+    "wombat-qwen/base/config.json": "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b",
+    "wombat-qwen/base/revision.json": "6224211059b2fb1c0b9910d64b2836639dbdb9ad9056317142921edda043aa60",
+    "wombat-qwen/evaluate.py": "326faf5bfede2fa57bae831cb83a2e1d1bbdc7fd73d7036c8ef20061188f9d82",
+    "wombat-qwen/get_weights.py": "c98f53497339b7c5b204f9ea340f3d2d027bd8799d6313eda94a689577274b9d",
+    "wombat-qwen/model.py": "7d2bb7505b839692354f0041ca387ef0790639c6d3ee4c7b1a9d4f4540802d05",
+    "wombat-qwen/smoke.py": "4e8ad0b592338c7a65082400c5c02e1cff27544cb4e10fe0cba72db68b0d339c",
+    "wombat-qwen/train.py": "435f618b55200e36fd0c941635c4d45866a2e53889e55860a94f6f9bb0ba1b47",
+    "wombat-qwen-large/base/14/config.json": "eb65771c8f108f88e4d87f771e1c9d40b7e35bc8070be8c97246c9446ccdf179",
+    "wombat-qwen-large/base/rev14.json": "7e5bfc66e89a60e868149797f58dd43178e74da080cd775ce74f4b781febb101",
+    "wombat-qwen-large/evaluate.py": "5115479701123c49ab53e5f3a90ab5f9254aa2f4067f1238e3cd37d912695c62",
+    "wombat-qwen-large/get_weights.py": "3b2364e4c580745e1738cd95bbb2deba8ef211f1aeed53cd94a9745798b2e7b7",
+    "wombat-qwen-large/int8.py": "eb9975394bdf8ef713ee86d18366b72f2d7700a23544bdeac58547d04c8a2088",
+    "wombat-qwen-large/model.py": "5d027cf946665867d3533f0fe49a28652f95127e6719fd323830ef08883e94b1",
+    "wombat-qwen-large/smoke.py": "ac19d5c04bfb58d9e0dbdea694d8d724524c01b32a9c99a4451733275a0772a1",
+    "wombat-qwen-large/train.py": "b6f05d8c3986c771bb2cb6ec1ea632d3af66b5c666b768a929c6703c0a1b5b31",
+    "run_qwen.py": "aa16dd74e5fdb0ae594d0dc91361f50a120d2105787a66833c79904edfb28b61"
+  }
+}

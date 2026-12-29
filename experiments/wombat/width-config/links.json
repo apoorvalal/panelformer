@@ -1,0 +1,38 @@
+{
+  "original": "9c258d1dc460b8f2a862af3d13016154974ff5483ee3d4a9ce84a71c4e20a9e7",
+  "weights": "0091d6da36d5f86372a34dbfdfa8365fcb19482f24f4ff3ef55114988b144524",
+  "rates": {
+    "scratch": 3e-05,
+    "TabImpute": 1e-06
+  },
+  "starts": [
+    "TabImpute",
+    "scratch"
+  ],
+  "seeds": [
+    7201,
+    7202,
+    7203
+  ],
+  "supports": [
+    "continuous",
+    "binary",
+    "poisson",
+    "beta"
+  ],
+  "steps": 12500,
+  "checkpoints": [
+    250,
+    500,
+    1250,
+    2500,
+    6250,
+    12500
+  ],
+  "objective": "cell",
+  "panels_per_step": 4,
+  "files": {
+    "link_data.py": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109",
+    "link_train.py": "1f71cf74106bd9a2f89df114e1430fba0089baf49ce236eb47c72d71acc73bd0"
+  }
+}

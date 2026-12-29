@@ -1,0 +1,18 @@
+{
+  "id": "Qwen/Qwen2.5-0.5B",
+  "sha": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "siblings": [
+    {
+      "rfilename": "config.json",
+      "size": 681,
+      "blobId": "141506237b9022c4ab3e01734cfafb9310b57d2d"
+    },
+    {
+      "rfilename": "model.safetensors",
+      "size": 988097824,
+      "lfs": {
+        "sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
+      }
+    }
+  ]
+}

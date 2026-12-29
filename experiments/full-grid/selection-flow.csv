@@ -1,0 +1,36 @@
+stage,decision,reason,papers
+inventory,exclude,benchmark,39
+inventory,exclude,terms/access,38
+inventory,exclude,final,12
+inventory,exclude,shared file,10
+inventory,exclude,prior/related,8
+inventory,exclude,replication_final,8
+inventory,exclude,dev,7
+inventory,exclude,train,7
+inventory,exclude,replication_dev,6
+inventory,exclude,sealed,5
+inventory,exclude,holdout,2
+inventory,exclude,unsupported,2
+eligibility,exclude,fewer than five declared dates,35
+eligibility,exclude,"No verified longitudinal untreated mapping from cross-sectional, repeated or event-time records.",21
+eligibility,exclude,"No verified untreated regime for a descriptive, continuous-exposure or comparison design.",14
+eligibility,exclude,no direct table,5
+eligibility,exclude,Declared person or neighborhood panel exceeds unit ceiling.,4
+eligibility,exclude,Potential shared source or close relation to previous empirical design.,4
+eligibility,exclude,cross section,4
+eligibility,exclude,Fewer than ten declared units.,3
+eligibility,exclude,All experimental markets enter a subsidy arm by week five.,1
+eligibility,exclude,At most four waves before recorded election exposure.,1
+eligibility,exclude,Authors include state appropriations in the private school comparison.,1
+eligibility,exclude,Declared panel exceeds date ceiling.,1
+eligibility,exclude,Earlier OSHA press-release thresholds rule out interpreting pre-2009 years as unexposed.,1
+eligibility,exclude,Full trading-pair grid exceeds unit ceiling; smaller samples select by realized trade.,1
+eligibility,exclude,Insufficient untreated histories before own or spousal transfer.,1
+eligibility,exclude,Maddison historical GDP family also used by a previous source.,1
+eligibility,exclude,No stable group with zero cost equalization grants.,1
+eligibility,exclude,Only four annual dates precede WTO accession.,1
+eligibility,exclude,Only four grade years precede the post-1993 incentive.,1
+eligibility,exclude,Possible overlap in Italian municipal election records with a prior study.,1
+eligibility,exclude,School file provides two survey waves.,1
+eligibility,exclude,ZIP-level wetland exposure observed at only four dates.,1
+eligibility,include,"Direct archival outcome, verified no-exposure period or group, full untreated support.",14

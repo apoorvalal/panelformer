@@ -1,0 +1,1204 @@
+---
+title: "Counterfactual Prediction in Panel Data via Tailored Pretraining"
+author: "Apoorva Lal"
+date: "2026-12-28"
+date-format: "MMMM D, YYYY"
+language:
+  title-block-published: "Date"
+abstract: |
+  We adapt a pretrained matrix completion transformer to predict untreated outcomes after policy adoption. Applied directly, the transformer systematically underpredicts event rates in simulations. We continue training on 50,000 simulated panels, hiding outcomes from adoption onward under five assignment rules. With continuous outcomes alone, continued training reduces root mean squared error for the average treatment effect on the treated by 13.4% in simulation but raises it in placebo exercises on published panels. Our estimator, PanelFormer, adds indicators, counts and fractions to training while holding the latent panels and assignments fixed. Relative to training on continuous outcomes alone, this reduces error by 59.9% on 25 validation studies and by 20.4% on 14 new test studies (95% interval 11.3% to 29.4%). Prediction error for individual cells barely changes on the test set.
+
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  error: false
+  daemon: false
+format:
+  html:
+    theme: darkly
+    embed-resources: true
+    html-math-method: katex
+    page-layout: article
+    fig-format: png
+    fig-dpi: 195
+    toc: false
+    include-in-header:
+      text: |
+        <style>
+        body {background:#101921;color:#e3ebf0;font-family:"IBM Plex Sans",system-ui,sans-serif}
+        main {min-width:0;font-size:1.04rem;line-height:1.63}
+        h1.title {font-size:clamp(1.95rem,4.6vw,2.8rem);letter-spacing:-.03em;line-height:1.11}
+        h2 {margin-top:2.1rem;font-size:1.48rem;border-bottom-color:#314452}
+        .abstract {border-left:3px solid #52b5a6;padding-left:1.15rem;margin-top:1.5rem}
+        .abstract .block-title,a,a:visited {color:#80d4c8}
+        h3 {margin-top:1.65rem;font-size:1.24rem;letter-spacing:-.005em}
+        li {margin-bottom:.4rem}
+        .algorithm {margin:1.35rem 0 1.55rem;border:1px solid #37505e;border-radius:.36rem;background:#13212b;overflow:hidden}
+        .algorithm > p:first-child {margin:0;padding:.62rem 1rem;background:#1b303a;border-bottom:1px solid #37505e;color:#a2e8dc;line-height:1.4}
+        .algorithm ol {margin:.8rem 1.15rem .85rem 2.6rem;padding:0}
+        .algorithm li {padding-left:.2rem;line-height:1.5;margin-bottom:.56rem}
+        .algorithm li::marker {color:#80d4c8;font-weight:600}
+        .algorithm li:last-child,.algorithm li p {margin-bottom:0}
+        .math.display {display:block;max-width:100%;overflow-x:auto;padding:.4rem 0}
+        .math.inline {white-space:nowrap}
+        .katex {font-size:1.06em}
+        .katex-display {padding:.4rem 0;margin:0}
+        .quarto-float-fig {margin:1.6rem 0 1.8rem}
+        .quarto-float-fig img {display:block;width:100%;height:auto}
+        .quarto-float-fig > .anchorjs-link {margin-top:-1.15rem}
+        figcaption,.quarto-float-caption {font-size:.93rem;line-height:1.45;color:#bfd0db;text-align:left!important}
+        table.table {font-size:.91rem;line-height:1.32}
+        table {width:100%;border-collapse:collapse}
+        th,td{padding:.42rem .35rem;border-bottom:1px solid #30414e}
+        th{color:#c8d9e4}
+        #references p {font-size:.94rem;padding-left:1.35rem;text-indent:-1.35rem}
+        @media(max-width:520px){main{font-size:1rem}.math.display .katex{font-size:.83em}th,td{padding:.38rem .2rem} table.table{font-size:.79rem}}
+        #tbl-huber table {font-variant-numeric:tabular-nums}
+        #tbl-huber tbody tr:nth-child(5) {color:#92e9db;background:#142e32}
+        #sec-panels table {font-variant-numeric:tabular-nums}
+        #sec-panels table td {overflow-wrap:anywhere}
+        @media(max-width:600px){#sec-panels table.table {font-size:.77rem} #sec-panels table th {overflow-wrap:anywhere}}
+        @media(max-width:520px){#tbl-huber table.table{font-size:clamp(.68rem,3.1vw,.8rem)}#tbl-huber td,#tbl-huber th{padding:.4rem .11rem}}
+        </style>
+        <script>
+        document.addEventListener("DOMContentLoaded", function () {
+          const draw = window.katex.render;
+          window.katex.render = (tex, el, opts) => draw(tex, el, {...opts, output:"html"});
+        });
+        </script>
+---
+
+## Introduction
+
+In observational studies, researchers often seek to estimate causal effects when selection into treatment depends on both observed and unobserved factors. Suppose, for example, that a policy takes effect first in places with rapidly rising outcomes. The rise may reflect a temporary shock or persistent exposure to an economic change that the researcher cannot observe. To estimate the policy’s effect, we need to know how those places would have fared without it.
+
+Synthetic control uses a weighted average of other units to reproduce the treated unit’s history (Abadie, Diamond and Hainmueller 2010). Low-rank matrix completion estimates common factors and each unit’s exposure to them (Athey et al. 2021). In each new study, the researcher must estimate the weights or factors from the untreated observations in that study. With a short pre-treatment history, a temporary shock can be hard to distinguish from a change in a common factor.
+
+The premise of pretraining is that learning to impute missing outcomes in many realistic simulations can make that distinction easier in a future one-shot study, where the researcher has a single panel to analyze. Which features of the study does the training distribution need to reproduce?
+
+A useful feature of simulations is that we know what would have happened to the adopters in the absence of treatment. We can choose a policy adoption rule, hide their outcomes from adoption onward and train a predictor on exactly the observations that a researcher would have to impute. Repeating the exercise across panels lets us vary both the determinants of adoption and the relationship between the observed history and the missing outcomes.
+
+We start with a transformer that Saha et al. (2026) pretrained to fill in missing entries in matrices. Two features of policy evaluations motivate further training. First, adoption hides a block of untreated outcomes whose location can itself be informative. If a policy targets places that have just experienced an unusually large increase, some of that increase may have reversed even in the absence of the policy.
+
+Second, the distribution of the outcome matters for interpreting a short history. Consider a municipality that records no hospital admissions for several periods. The underlying admission rate may be positive. An imputer that treats the observed zeros as a precise estimate of that rate will underpredict future admissions. If many adopters have such histories, averaging across them will preserve the error.
+
+We use [pypanelsim](https://github.com/apoorvalal/pypanelsim) to generate panels in which adoption can depend on past outcomes or on unobserved factor loadings. Starting from the same pretrained weights, we train one model on continuous outcomes and another on a mixture of continuous outcomes, indicators, counts and fractions. We hold the latent panels and adoption dates fixed. We call the second estimator [PanelFormer](https://github.com/apoorvalal/panelformer). Both estimators apply to a new study without refitting.
+
+Training on continuous panels improves prediction in simulation, but the resulting estimator still systematically underestimates event rates. The largest gains come from varying the outcome distribution. In placebo exercises on 14 studies held out of model development, this change reduces root mean squared error for the average treatment effect on the treated (ATT) by a fifth. Error in predicting individual outcomes is almost unchanged. The distinction matters because errors of opposite signs offset one another when estimating an average effect.
+
+## Statistical framework {#estimation}
+
+### Untreated potential outcomes {#counterfactual-prediction}
+
+We use the nonparametric factor model of [Athey and Imbens (2025)](https://arxiv.org/abs/2503.19873). Write
+
+$$
+Y_{it}(0)=g(\alpha_i,\beta_t,\varepsilon_{it}),\qquad
+\mu_{it}=\mathbb E[Y_{it}(0)\mid\alpha_i,\beta_t].
+$$
+
+Here $\alpha_i$ describes persistent characteristics of unit $i$, $\beta_t$ captures common conditions at date $t$, and $\varepsilon_{it}$ is an idiosyncratic shock. The function $g$ allows the same change in economic conditions to have different effects across units. For example, a fall in the price of oil can reduce employment in producing counties and increase it in counties where firms use oil as an input.
+
+Both $\alpha_i$ and $\beta_t$ may affect treatment. For treatment indicator $W_{it}$, the latent factor unconfoundedness and overlap conditions are
+
+$$
+\begin{aligned}
+W_{it}&\perp Y_{it}(0)\mid\alpha_i,\beta_t,\\
+c&<\Pr(W_{it}=1\mid\alpha_i,\beta_t)<1-c
+\end{aligned}
+$$
+
+for some $c>0$. Under these conditions treated and untreated observations with the same factors have the same conditional mean of $Y_{it}(0)$. The difficulty is that we observe neither factor. A unit’s observed untreated outcomes at other dates tell us how it responds to common shocks. Untreated units’ outcomes at the target date tell us about the shock at that date. The imputation problem requires both comparisons.
+
+Athey and Imbens study contemporaneous treatment as both dimensions of the panel grow. They assume that unit types, time shocks and idiosyncratic disturbances are mutually independent. Unit types are independent across units, while time shocks and disturbances can exhibit stationary serial dependence. They impose smoothness on $g$ and a rank condition that distinguishes unit types by how their mean outcomes vary with common shocks. We take identification under their conditions as given and study the accuracy of imputation in finite panels.
+
+We assume no anticipation or spillovers and a stable untreated outcome law. With gaps in the panel, we require that the observed untreated histories and donors suffice to recover the same conditional mean for recorded treated cells. Some of our designs deliberately test prediction outside the benchmark assumptions. Absorbing adoption can limit overlap, selection on a recent disturbance can violate conditional independence when shocks persist, and the mapping from latent shocks to binary outcomes or counts can be discontinuous.
+
+### Average treatment effect on the treated
+
+Write $Y_{it}=Y_{it}(0)+W_{it}\tau_{it}$, where $\tau_{it}=Y_{it}(1)-Y_{it}(0)$. With staggered adoption, $Y_{it}(1)$ denotes the outcome under the unit’s realized treatment history and $Y_{it}(0)$ its outcome under no adoption. Effects can vary across units and with time since adoption.
+
+Let $H$ contain the treated unit-periods with recorded outcomes. Our target is
+
+$$
+\tau_H=\frac{1}{|H|}\sum_{(i,t)\in H}\tau_{it}.
+$$
+
+Each recorded treated cell receives equal weight. On a complete panel, earlier adopters therefore contribute more periods. If treatment affects whether an outcome is recorded, the target refers to the cells recorded under treatment.
+
+For each cell in $H$ we observe $Y_{it}(1)$ and need to predict $Y_{it}(0)$. All the estimators we compare take the form
+
+$$
+\widehat{\tau}_H=\frac{1}{|H|}\sum_{(i,t)\in H}
+\left(\underbrace{Y_{it}(1)}_{\text{observed}}
+-\underbrace{\widehat Y_{it}(0)}_{\text{imputed}}\right).
+$$
+
+### Imputation error and ATT error
+
+Let $e_{it}=\widehat Y_{it}(0)-Y_{it}(0)$. Subtracting the target from the estimator gives
+
+$$
+\widehat{\tau}_H-\tau_H
+=-\frac{1}{|H|}\sum_{(i,t)\in H}\left(\widehat Y_{it}(0)-Y_{it}(0)\right)=-\bar e_H.
+$$
+
+If the imputer predicts untreated outcomes two points too low on average, the estimated ATT is two points too high. Each estimator uses only untreated outcomes to construct its predictions. Holding the untreated panel, adoption dates and recording pattern fixed, changing the treatment effects shifts the estimate and the true ATT by the same amount. We can therefore measure the exact estimation error for any pattern of treatment effects under that assignment by assigning placebo treatment to known untreated outcomes. Applying the results to actual adopters requires comparable histories and adoption patterns.
+
+Even a predictor that recovers $\mu_{it}$ incurs error from realized shocks. Both these shocks and errors in predicting conditional means can cancel within a panel. The mean squared error across treated cells decomposes as
+
+$$
+\frac{1}{|H|}\sum_{(i,t)\in H}e_{it}^2
+=
+(\widehat\tau_H-\tau_H)^2
++\frac{1}{|H|}\sum_{(i,t)\in H}(e_{it}-\bar e_H)^2.
+$$
+
+The first term measures the squared error in the ATT. The second measures the dispersion of errors around their panel mean. For example, errors of $+1$ and $-1$ give the same cell mean squared error as two errors of $+1$. Only the first pair gives the correct average.
+
+There is nevertheless a reason to train on individual cells. Conditional on the visible outcomes and treatment mask, the expected value of the missing average is the average of the expected values of the missing cells. Under squared loss, a predictor that learns each of those means also predicts their average optimally. A fitted network approximates these means with error. We therefore evaluate its cell predictions and its estimates of the ATT separately.
+
+## Counterfactual estimators
+
+### Conventional estimators
+
+We give each estimator the same panel of visible untreated outcomes. The estimators differ in how they use a unit’s own history, later adopters and contemporaneous donors.
+
+**BJS imputation.** We use the additive specification of [Borusyak, Jaravel and Spiess (2024)](https://doi.org/10.1093/restud/rdae007). Let $\mathcal U$ denote the observed untreated cells. We estimate unit and date effects by least squares,
+
+$$
+(\widehat a,\widehat d)=\arg\min_{a,d}
+\sum_{(i,t)\in\mathcal U}(Y_{it}-a_i-d_t)^2,
+$$
+
+and impute $\widehat Y_{it}(0)=\widehat a_i+\widehat d_t$ for treated cells. A conventional two-way fixed effects regression estimates a treatment coefficient jointly with the unit and date effects on the full sample. BJS uses only untreated observations to estimate those effects, including observations on later adopters before they adopt. We then average the differences between observed and imputed outcomes over $H$.
+
+**Difference-in-differences (DiD).** For each adopter, take a pre-treatment date at which we observe its outcome. Find donors observed both then and at the target date. Add their mean change between the two dates to the adopter’s pre-treatment outcome. Average these predictions over the adopter’s available pre-treatment dates. We use never-treated donors where available. With common adoption, a complete panel and never-treated donors, this calculation agrees with additive BJS imputation. Staggered adoption and gaps can give the two methods different comparison groups and weights.
+
+**Synthetic control and synthetic DiD.** Synthetic control (Synth) chooses nonnegative donor weights summing to one to minimize squared discrepancies with the adopter’s pre-treatment path. We fit weights separately for each adopter and apply them to the donors’ outcomes at each subsequent date (Abadie, Diamond and Hainmueller 2010, Ben-Michael, Feller and Rothstein 2022). Synthetic DiD (SDID) also weights pre-treatment dates to match the post-treatment outcomes of donors. We fit these weights by adoption cohort and apply the weighted DiD contrast to each adopter (Arkhangelsky et al. 2021).
+
+**Matrix completion and covariance neighbors.** Matrix completion (MC) adds a low-rank component to the unit and date effects. We penalize the sum of its singular values, choose the penalty by cross-validation on untreated entries and refit using all visible outcomes (Athey et al. 2021). The covariance neighbor estimator, our finite-panel adaptation of Athey and Imbens (2025), compares units by their pre-treatment cross-products with other units’ outcomes. It predicts the untreated outcome by averaging the outcomes of the closest donors at the target date. [Appendix A](#sec-implementation) describes these calculations with incomplete histories.
+
+### Pretraining for matrix completion
+
+We use [MatrixFormer-Impute](https://huggingface.co/Tabimpute/TabImpute/tree/727574989ddebe71860141c9a8b9f6e7958e3cce/matrixformer/impute), a transformer with 78 million parameters that predicts missing entries in a matrix (Saha et al. 2026). It builds on TabImpute, an earlier network that Feitelberg et al. (2025) trained by generating low-rank tables, hiding entries and maximizing the probability assigned to the hidden values.
+
+Saha et al. first generated small synthetic matrices and hid each entry independently with probability 0.4. They then varied matrix size, rank and the probability that an entry was missing. In some draws, missingness depended on the value itself. In others, entire rows or columns had few observations. The final stage included matrices as large as $2{,}000\times1{,}000$. In the last two stages, the authors scored the predicted distribution against each hidden value and penalized deviations of its mean from the average prediction of two earlier networks.
+
+To see how the network uses a panel, consider the first missing outcome for an adopter. We place units in rows and dates in columns. The network represents each visible entry by a vector that depends on its standardized value and each blank by a learned vector for missing entries. This distinction lets the model treat an observed zero differently from a missing value.
+
+Each of eight transformer layers first applies attention across dates within each unit and then across units at each date. The first operation lets the representation of the blank incorporate the adopter’s history. The second lets it use contemporaneous outcomes of donors whose representations already incorporate their histories. Repeating the two operations lets comparisons across units depend on patterns over time. The network predicts a distribution over 5,000 bins for each missing entry. We use its mean as the imputed value.
+
+We give the network the visible outcomes and the pattern of blanks. It must infer which histories are informative without knowing the assignment rule or the outcome family. All three versions use zero-shot imputation at evaluation. The weights stay fixed while the attention each observation receives depends on the panel at hand. We use the full panel, including when the number of units exceeds 2,000.
+
+::: {.algorithm}
+**Estimating the ATT in a new study with PanelFormer**
+
+1. **Arrange the data.** Put units in rows and dates in columns. Record outcomes in $Y$ and treatment status in $W$. Consider a six-period panel with two adopters and a group of untreated units. The first adopter’s indicator switches from zero to one in period 4 and the second’s in period 6.
+2. **Set aside treated outcomes.** Save the observed outcomes in $H$ for the final calculation. In a copy of $Y$, blank out all treated cells and leave existing gaps blank. In periods 4 and 5 the second unit still supplies untreated observations.
+3. **Impute untreated outcomes.** Standardize each column using only its visible entries. For an entirely blank date use the mean and standard deviation of all visible entries. Run PanelFormer once with its weights fixed. Convert the predicted means back to the original outcome units.
+4. **Average the differences.** Subtract each imputed $\widehat Y_{it}(0)$ from its saved $Y_{it}(1)$ and average over $H$. In [Appendix C](#sec-panelformer) the first adopter contributes three differences (3.894, 3.816 and 4.297) and the second contributes one (2.123). Averaging the four gives an estimated ATT of 3.533.
+:::
+
+## Training curriculum
+
+We separate the process that determines adoption from the one that generates recorded outcomes. We first simulate a latent panel and use it to select adopters. We then generate the outcomes, hide them from adoption onward and score the network on the values we hid. This order lets us change the outcome distribution without changing who adopts or when.
+
+### Latent outcomes and treatment assignment {#outcomes-and-adoption}
+
+We generate a latent panel with interactive fixed effects,
+
+$$
+X_{it}=a_i+\gamma_t+\sum_{r=1}^{R}u_{ir}f_{rt}+\nu_{it}.
+$$
+
+We draw $R$ uniformly from one to six and the loadings independently from a standard normal distribution. The first loading also enters the unit intercept. The factors are autoregressive and the disturbances are serially correlated with unit-specific scales. A high first loading makes a unit more sensitive to movements in the first factor. Selecting adopters on this loading can produce divergent untreated trends.
+
+We assign treatment using the latent panel $X$ before drawing the observed outcome. Thus selection on a high pre-treatment mean refers to the mean of $X$, even when the observed outcome is a count or an indicator. Between 10% and 40% of units adopt. The first adoption follows roughly 45–80% of the periods. All adopters start together with probability 0.6. Otherwise, we randomly divide them into roughly equal cohorts that start on successive dates.
+
+We choose one of five assignment rules with equal probability for each panel. **Random assignment** gives every set of the specified size equal probability. The other rules favor a high **pre-treatment mean**, a steep **linear trend**, a positive **recent shock** or a high **first factor loading**. The shock is the last pre-treatment outcome less its forecast from a trend fitted through the preceding date. For standardized scores $z_i$ and a fixed number of adopters, we draw the set $S$ with probability proportional to $\exp(\eta\sum_{i\in S}z_i)$, where $\eta$ is uniform on $[0,2]$.
+
+### Outcome distributions
+
+Let $Z$ denote $X$ standardized using all cells before the first adoption. We generate the four types of untreated outcomes as follows.
+
+- **Continuous.** Set $Y_{it}(0)=X_{it}$.
+- **Binary.** Draw a Bernoulli outcome with probability $p_{it}=\operatorname{logit}^{-1}(a+bZ_{it})$.
+- **Count.** Draw a Poisson outcome with mean $\exp(a+bZ_{it})$.
+- **Fraction.** Draw a beta outcome with mean $p_{it}$ and concentration $\kappa$.
+
+The intercept, slope and concentration vary across panels. [Appendix A](#simulation-parameters) gives the parameter ranges. For the three transformed families the network observes the realized outcomes but neither the latent values nor the parameters of the outcome distribution.
+
+### Training comparisons
+
+The **frozen** estimator applies the released MatrixFormer-Impute weights directly. We train two other versions of the network, each starting from those same weights.
+
+- **Continuous.** All four panels in each update use $Y_{it}(0)=X_{it}$.
+- **Mixed (PanelFormer).** One panel remains continuous. We generate indicators, counts and fractions for the other three.
+
+Both runs use the same latent panels, adopters and adoption dates in the same order, with the same loss, learning rate schedule and training budget. The difference between them isolates the contribution of the outcome distribution. Relative to the frozen model, continued training changes the distribution of panels, the pattern of missing entries and the loss together. We therefore cannot attribute the difference from the frozen model to assignment variation alone.
+
+### Training objective and schedule {#training-schedule}
+
+For a training panel let $s$ be the standard deviation of all visible outcomes. We minimize the mean squared imputation error over the hidden cells, scaled by $s^2$,
+
+$$
+L_H=\frac{1}{|H|}\sum_{(i,t)\in H}
+\left(\frac{\widehat Y_{it}(0)-Y_{it}(0)}{s}\right)^2.
+$$
+
+We give each of the four panels in an update equal weight. A panel with many adopters therefore contributes as much as one with few. Scaling by the visible variance keeps outcomes measured in large units from dominating the loss.
+
+::: {.algorithm}
+**One training update with mixed outcomes**
+
+1. **Mask the outcomes.** In the first update of the released model, the binary panel has 64 units and 32 periods. Selection on trend assigns 23 units to adopt in period 22. We hide their $23\times11=253$ outcomes in periods 22–32.
+2. **Predict each hidden value.** Standardize each date across visible units, run the network and convert its predicted means back to the original units.
+3. **Compute the loss.** For each panel, average squared prediction errors over its hidden cells and divide by the variance of all visible outcomes in that panel. If the visible standard deviation falls below $10^{-8}$, use a scale of one. The losses for the continuous, binary, count and fractional panels are 0.1345, 1.2165, 1.0095 and 0.6049.
+4. **Update all weights.** Differentiate the average loss, 0.7414, with respect to the network weights. Clip the gradient norm at 0.5 and take one AdamW step.
+:::
+
+An **epoch** consists of 250 updates on 1,000 fresh panels. We update all the network weights for 50 epochs, or 12,500 updates on 50,000 panels per fit. Continued pretraining of the released PanelFormer model took 73 minutes on a consumer NVIDIA GeForce RTX 5070. A second warm start with the same budget took 93 minutes on an Intel Arc Pro B60. Both timings exclude evaluation.
+
+## Evaluation design
+
+### Simulated panels
+
+We draw 500 new latent panels with 100 units, 12–54 dates and 20 adopters. We apply all four outcome laws to each panel. We evaluate each under random assignment and selection on the first loading ($\eta=1.5$), with common and staggered adoption. The 8,000 cases thus share 500 independent draws.
+
+### Published studies {#placebo-assignments}
+
+We construct placebo exercises from the replication archives of published studies. The original 25 studies form the **validation set**. Their 4,500 placebo exercises come from 21 underlying data sources. Results on these studies informed our choice of training outcomes.
+
+For the **test set** we screened 118 additional archival candidates and recovered 14 panels from distinct sources. We fixed the estimators, study roster and 2,520 treatment masks before scoring them. [Appendix B](#sec-panels) lists the studies, eligibility criteria and panel dimensions.
+
+We retain all units and dates in each specified panel. We leave gaps blank and censor outcomes from each unit’s first actual exposure onward. We assign placebo treatment to a fifth of the eligible units, rounded down with a minimum of two. In the physician supply study, for example, 4,067 of 5,565 Brazilian municipalities actually adopt. We assign placebo treatment to 299 of the 1,498 remaining municipalities. Only recorded, untreated outcomes can serve as targets.
+
+Each paper contributes ten equally weighted replications. When a paper supplies several outcomes, the specification can vary across replications. For each replication we draw a first adoption date and nine sets of adopters, one at random and two under each selection rule ($\eta=0.5,1.5$). Here we compute selection scores from the recorded pre-treatment outcomes. We use the first principal component after removing unit and date effects as a proxy for a factor loading. Selection on this observed proxy differs from selection on the unobserved loading in simulation. Each set of adopters enters once under common adoption and once under staggered adoption. This gives 180 assignments per study.
+
+### Scoring and uncertainty
+
+Every estimator receives the same masked panel and we score the same recorded target cells. We retain the full grid when a unit lacks a recorded pre-treatment history or a date lacks a contemporaneous donor. [Appendix A](#sec-implementation) gives each estimator’s prediction rule in these cases. [Appendix B](#coverage-and-common-support) also reports results restricted to assignments for which all methods have support.
+
+We divide the ATT error by the standard deviation of observed outcomes before the first placebo adoption. This common pre-treatment scale lets us compare errors across studies measured in different units. We average the squared error over replications, calendars and selection strengths within each assignment rule, giving the five rules equal weight. We then average across papers within each data source and across sources, taking the square root last. In simulation we give each outcome family and each latent panel equal weight.
+
+We compute paired 95% intervals by resampling data sources or simulated latent panels 10,000 times. We keep the assignments and the predictions of every estimator together within each draw. The intervals describe uncertainty across sources for fixed fits.
+
+## Results
+
+### Outcome distribution ablation {#sec-outcome-ablation}
+
+On simulated continuous outcomes, the frozen network estimates the ATT with a root mean squared error (RMSE) of 0.055 pre-treatment standard deviations. It systematically underpredicts event rates. Mean signed ATT error is +0.745 for binary outcomes and +0.623 for counts. Continued training on continuous panels lowers pooled ATT RMSE from 0.606 to 0.525, a 13.4% reduction. Error falls under both random assignment (15.9%) and selection on the first loading (12.3%).
+
+Varying the outcome distribution reduces simulated RMSE a further 74.8%, to 0.132 (@fig-outcomes). This step accounts for 73.7% of the total decline in mean squared error from frozen MatrixFormer to PanelFormer. Indicators and counts account for 95.4% of the gain from varying outcomes. Their mean signed errors fall from +0.596 and +0.546 to +0.021 and +0.046.
+
+```{python}
+#| label: fig-outcomes
+#| fig-cap: "ATT RMSE in pre-treatment standard deviations. The first four rows group simulations by evaluation outcome. The last three pool the simulations, validation studies and test studies separately. Continuous and Mixed use identical adoption masks during training."
+#| fig-alt: "Continued training on continuous panels helps in simulation but raises error on validation and test studies. Mixed training lowers error most for indicators and counts."
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from matplotlib.lines import Line2D
+ink,muted,bg,line = '#e6eef3','#b4c8d5','#101921','#385363'
+green,tint,faint = '#78e6cf','#17473f','#162732'
+peach,sky = '#ffbc7c','#99bfff'
+plt.rcParams.update({'font.family':['IBM Plex Sans','DejaVu Sans'],'font.size':12,
+    'text.color':ink, 'figure.facecolor':bg, 'axes.facecolor':bg})
+# Frozen, continuous-only and mixed training.
+mix_rows = [
+    ('Continuous', [0.05500469, 0.04881891, 0.0503991]),
+    ('Binary', [0.89609894, 0.76066561, 0.12662005]),
+    ('Count', [0.7766419, 0.68038402, 0.20077175]),
+    ('Fraction', [0.24869398, 0.24185972, 0.10608664]),
+    ('Simulation', [0.60643222, 0.52497952, 0.13241637]),
+    ('Validation', [0.3291315, 0.34708949, 0.13931695]),
+    ('Test', [0.21827611, 0.24320523, 0.19361588]),
+]
+fig,ax=plt.subplots(figsize=(9.2,4.4))
+fig.subplots_adjust(0,0,1,1)
+ax.axis('off')
+ax.set(xlim=(-.54,1.83),ylim=(8.09,-1.68))
+ax.text(-.53,-1.21,'ATT RMSE',size=15,weight='bold',va='center')
+ax.text(1.71,-1.21,'Lower is better',ha='right',va='center',color=muted)
+cols = [muted,peach,green]
+for x,lab,c,dx,m in zip([1.17,1.51,1.81],['Frozen','Continuous','Mixed'],cols,[.17,.255,.15],['s','D','o']):
+    ax.plot(x-dx,-.22,marker=m,ms=8,mec=bg,color=c)
+    ax.text(x,-.22,lab,ha='right',va='center',size=11.5,color=c,weight='bold')
+for i,(name,vals) in enumerate(mix_rows):
+    y=i+.74+.36*(i>=4)+.36*(i>=5)
+    if i in (0,4,5): ax.axhline(y-(.49 if i==0 else .68),color=line,lw=1)
+    ax.text(-.53,y,name,va='center',weight='bold' if i>=4 else 'normal',size=12)
+    # Separate overlapping markers vertically, retaining exact horizontal positions.
+    offsets = [-.24,0,.24] if i==0 else ([-.14,.14,0] if i in (3,5,6) else [0,0,0])
+    ax.plot([min(vals),max(vals)],[y,y],lw=1.8,color='#638094')
+    for v,x,c,m,dy in zip(vals,[1.17,1.51,1.81],cols,['s','D','o'],offsets):
+        ax.plot(v,y+dy,marker=m,ms=8.5,mec=bg,color=c)
+        ax.text(x,y,f'{v:.3f}',va='center',ha='right',color=c,weight='bold' if x==1.81 else 'normal')
+for x in (0,.3,.6,.9):
+    ax.plot([x,x],[.25,7.79],zorder=-1,lw=.72,color=line)
+    ax.text(x,-.22,f'{x:g}',ha='center',va='center',color=muted,size=11)
+plt.show()
+```
+
+On the published panels, training on continuous outcomes raises RMSE relative to the frozen network by 5.5% in validation and 11.4% on the test set. Switching from continuous to mixed training more than offsets these increases. RMSE falls by 59.9% in validation (95% interval 30.7% to 73.9%) and by **20.4% on the test set** (11.3% to 29.4%). Compared directly with the frozen network, PanelFormer reduces test RMSE by 11.3% (−1.1% to 25.9%).
+
+Studies in which more than half the pre-treatment observations are zero account for most of the decline in mean squared error from continuous to mixed training. Four such studies account for 90.7% of the decline in validation and three for 69.4% on the test set. In a short history, a unit can record no events even when its underlying event rate is rising. The binary and count simulations give the network examples of this pattern.
+
+Despite the improvement in ATT estimation, test RMSE for individual cells barely changes (0.7931 to 0.7938). The errors offset one another more closely within panels. In the Thai household consumption study, for example, cell RMSE falls from 1.54 to 1.53 while ATT RMSE falls from 0.216 to 0.089. Across the test studies, the mean signed ATT error falls from +0.039 to −0.005.
+
+### Comparisons with conventional estimators
+
+Synthetic DiD has the lowest error among the conventional estimators in simulation and validation (@fig-rmse). PanelFormer reduces RMSE relative to SDID by 10.0% in simulation (6.4% to 13.7%) and 4.9% in validation (−25.3% to 29.4%). In both samples the frozen network has higher error than every conventional estimator.
+
+```{python}
+#| label: fig-rmse
+#| fig-cap: "ATT RMSE on the same treatment masks within each sample. Shading marks the lowest error in each column. Difference-in-differences and synthetic control use never-treated donors where available. BJS denotes the imputation estimator of Borusyak, Jaravel and Spiess (2024). Appendix A gives the rules for missing observations."
+#| fig-alt: "BJS imputation scores 0.229, 0.236 and 0.274 in simulation, validation and test. PanelFormer has the lowest pooled error in each column among the methods shown. The best conventional estimator is synthetic DiD for simulations and validation, and synthetic control for test."
+# Columns are simulation, validation and test.
+error_rows = [
+    ('BJS imputation', [0.22938702, 0.2362789, 0.2739203]),
+    ('Difference-in-differences', [0.23029647, 0.23985441, 0.30539145]),
+    ('Synthetic control', [0.1919115, 0.17890636, 0.25103847]),
+    ('Matrix completion', [0.17227014, 0.19681992, 0.26419787]),
+    ('Synthetic DiD', [0.14708731, 0.14653223, 0.26568327]),
+    ('Covariance neighbors', [0.23533587, 0.23257643, 0.26828266]),
+    ('Frozen MatrixFormer', [0.60643222, 0.3291315, 0.21827611]),
+    ('Continuous only', [0.52497952, 0.34708949, 0.24320523]),
+    ('PanelFormer', [0.13241637, 0.13931695, 0.19361588]),
+]
+fig,ax=plt.subplots(figsize=(9.25,4.78))
+fig.subplots_adjust(0,0,1,1)
+ax.axis('off')
+ax.set(xlim=(0,9.25),ylim=(10.05,-2.2))
+ax.text(.06,-1.61,'ATT RMSE',size=15,weight='bold',va='center')
+ax.text(8.82,-1.61,'Lower is better',ha='right',va='center',color=muted)
+xs=np.array([5.50,7.45,9.13])
+for x,h in zip(xs,['Simulation','Validation','Test']):
+    ax.text(x,-.52,h,ha='right',va='center',weight='bold',size=12)
+best=np.argmin([v for k,v in error_rows],axis=0)
+for i,(name,vals) in enumerate(error_rows):
+    y=i+.57+.44*(i>=6)
+    if i in (0,6): ax.axhline(y-(.54 if i==0 else .72),color=line)
+    if i==8: ax.axhspan(y-.47,y+.47,color='#172f38')
+    ax.text(.06,y,name,va='center',weight='bold' if i==8 else 'normal',color=green if i==8 else ink,size=12.7)
+    for j,(x,v) in enumerate(zip(xs,vals)):
+        if best[j]==i:
+            ax.add_patch(Rectangle((x-.83,y-.46),.9,.92,fc=tint))
+        ax.text(x,y,f'{v:.3f}',ha='right',va='center',weight='bold' if best[j]==i or i==8 else 'normal',
+                size=12.6,color=green if best[j]==i else ink)
+plt.show()
+```
+
+On the 14 test studies, the frozen model already has lower pooled error than synthetic control, the strongest conventional estimator. PanelFormer improves on synthetic control in eight studies and lowers pooled RMSE by 22.9% (−1.3% to 39.0%). Relative to SDID and matrix completion, the reductions are 27.1% (5.5% to 48.5%) and 26.7% (2.9% to 41.3%).
+
+[Appendix A](#sec-starts) compares warm and cold starts. [Appendix D](#sec-wombat) examines scaling, calibration to published panels and fine-tuning Qwen. [Appendix E](#sec-huber) studies Huber contamination and [Appendix F](#sec-saha) extends the placebo benchmarks of Saha et al. (2026).
+
+## Conclusion
+
+Training a matrix completion transformer to predict outcomes after adoption reduces error in simulation. With continuous training outcomes alone, the network still systematically underestimates event rates. Adding indicators, counts and fractions accounts for most of the improvement in simulation and reverses the deterioration on published panels. On the 14 test studies, this change cuts ATT RMSE by a fifth while leaving prediction error for individual outcomes almost unchanged.
+
+## References
+
+Abadie, Alberto, Alexis Diamond and Jens Hainmueller. 2010. [Synthetic Control Methods for Comparative Case Studies: Estimating the Effect of California’s Tobacco Control Program](https://doi.org/10.1198/jasa.2009.ap08746).
+
+Arkhangelsky, Dmitry, Susan Athey, David Hirshberg, Guido Imbens and Stefan Wager. 2021. [Synthetic Difference-in-Differences](https://doi.org/10.1257/aer.20190159).
+
+Athey, Susan and Guido Imbens. 2025. [Identification of Average Treatment Effects in Nonparametric Panel Models](https://arxiv.org/abs/2503.19873).
+
+Athey, Susan, Mohsen Bayati, Nikolay Doudchenko, Guido Imbens and Khashayar Khosravi. 2021. [Matrix Completion Methods for Causal Panel Data Models](https://doi.org/10.1080/01621459.2021.1891924).
+
+Ben-Michael, Eli, Avi Feller and Jesse Rothstein. 2022. [Synthetic Controls with Staggered Adoption](https://doi.org/10.1111/rssb.12448).
+
+Borusyak, Kirill, Xavier Jaravel and Jann Spiess. 2024. [Revisiting Event-Study Designs: Robust and Efficient Estimation](https://doi.org/10.1093/restud/rdae007). *The Review of Economic Studies* 91(6), 3253–3285.
+
+Feitelberg, Jacob, Dwaipayan Saha, Kyuseong Choi, Zaid Ahmad, Anish Agarwal and Raaz Dwivedi. 2025. [TabImpute: Accurate and Fast Zero-Shot Missing-Data Imputation with a Pre-Trained Transformer](https://arxiv.org/abs/2510.02625v1).
+
+Saha, Dwaipayan, Jacob Feitelberg, Kyuseong Choi, Anish Agarwal and Raaz Dwivedi. 2026. [Unifying Matrix Completion across Domains with a Synthetically Pretrained Foundation Model](https://arxiv.org/abs/2610.06751v2). [Earlier version](https://arxiv.org/abs/2610.06751v1). [Training code and model history](https://github.com/jacobf18/tabular/blob/9c28633de0045bb51fc190a8941c12a8b7c3ac7d/AUTORESEARCH_TIMELINE.md).
+
+## Appendix A. Implementation and initialization {#sec-implementation}
+
+### Simulation parameters
+
+The unit intercept is the first loading times a uniform draw on $[0.4,1.5]$. A common autoregressive shock and a linear trend enter $\gamma_t$. Persistence is uniform on $[-0.1,0.95]$ for the factors and common shock and on $[-0.1,0.9]$ for the disturbances. The latter have Student $t$ innovations with degrees of freedom drawn uniformly from 4.5 to 40 and lognormal unit scale multipliers.
+
+The slope $b$ is uniform on $[0.5,1.25]$. For indicators and fractions the probability at $Z=0$ is log-uniform on $[0.04,0.60]$. We bound log odds at $\pm12$. For fractions we further bound $p$ between 0.01 and 0.99 and draw $\kappa$ log-uniformly from 12 to 80. The beta shape parameters are $\kappa p$ and $\kappa(1-p)$. The baseline Poisson rate is log-uniform on $[0.05,3]$ and the cell rate is bounded between $e^{-10}$ and 50.
+
+Each update uses four independent panels of the same size. Each block of four updates uses the sizes $40\times20$, $64\times32$, $100\times16$ and $100\times54$ once each in random order.
+
+The **warm start** updates all pretrained weights. For the **cold start** we initialize the same architecture at random and use the same mixed panels, masks, loss and order. We choose the learning rate separately for each initialization.
+
+**Optimization.** Pilots on 64 separate simulated panels selected peak learning rates of $10^{-6}$ for the warm start and $3\times10^{-5}$ for the cold start. The learning rate rises linearly for 600 updates and then follows a cosine schedule down to 5% of its peak. AdamW uses weight decay 0.02.
+
+### Missing observations and donor support
+
+If a unit’s history is too short for an assignment score, we give it the mean score. To compute the first principal component we remove unit and date means, set missing residuals to zero and orient the largest absolute entry of the first right singular vector to be positive. MatrixFormer uses each date’s visible mean and standard deviation, adding $10^{-16}$ to the scale. A constant column therefore yields essentially its visible level. An empty date uses the mean and standard deviation of all visible cells.
+
+**BJS imputation.** An unobserved unit or date has no estimable fixed effect. To score every target we retain the fitted effect on the supported dimension. For panels with at least as many units as dates we center the date effects, set a missing date effect to zero and assign a unit with no observations the visible panel mean as its intercept. For wider panels we interchange units and dates. These extrapolations enter the coverage counts in [Appendix B](#coverage-and-common-support).
+
+**DiD and Synth.** Both use never-treated donors where available. We also compute DiD with donors untreated as of the target date. With this broader donor pool DiD’s test RMSE falls from 0.305 to 0.281.
+
+Synth breaks ties in favor of weights closest to uniform. If no donor covers the adopter’s observed pre-treatment dates, we omit the earliest dates until a match is possible. We rescale weights over donors observed on each target date, refitting if all positive-weight donors are absent. With no pre-treatment match, DiD and Synth use the contemporaneous donor mean (about 1.24% of validation targets). When no donor is available, we use the last observed pre-treatment outcome or, without one, the visible panel mean.
+
+MC draws five validation masks from visible entries. Given $m$ observed cells on an $N\times T$ grid, each split keeps $\lfloor m^2/(NT)\rfloor$ entries for fitting, preserving at least one observation on each supported row and date. We compare 13 log-spaced penalties from the smallest penalty yielding an additive fit down to one thousandth of that value. For a unit or date without observations we use the fitted mean along the other dimension, or the grand mean when both are empty. If the validation split cannot preserve support, we use BJS imputation.
+
+For SDID we group target dates with the same available donors within each cohort. We use additive unit and date effects to fill gaps in pre-treatment histories for fitting the weights. The final contrast renormalizes weights over observed pre-treatment pairs. We use equal weights if the fitted weights place no mass on those pairs. For $n$ adopters, $m$ donors, $p$ pre-treatment dates and $q$ post-treatment dates, the penalties on the sums of squared donor and time weights are $p\sqrt{nq}\,\sigma^2$ and $10^{-12}m\sigma^2$, respectively, with unnormalized sums of squares and unpenalized intercepts. We estimate $\sigma^2$ by the variance of consecutive pre-treatment changes among donors.
+
+For adopter $i$, compare each prospective donor $j$ to $i$ using the largest absolute average of $(Y_{is}-Y_{js})Y_{ks}$ across reference units $k$ distinct from both. Each average uses pre-adoption dates $s$ when all three outcomes are observed and untreated. We use up to 16 reference units spaced by rank in the distribution of pre-treatment means. With $D$ comparable donors observed on the target date we take the nearest $\lceil\sqrt D\rceil$, including ties. The construction in Athey and Imbens uses two reference units, jointly untreated histories and a shrinking tolerance. We use one reference unit at a time. All eligible donors can be neighbors. If SDID or the neighbor estimator lacks support, we use the visible date mean, then the adopter’s last observation, then the visible overall mean.
+
+### Warm and cold starts {#sec-starts}
+
+Across all 4,500 validation assignments, the warm start scores 0.139 and the cold start 0.146. The reduction of 4.4% has a paired interval of −8.5% to 18.1%. Under selection on the pre-treatment level, the cold start leads (0.160 versus 0.169). In simulation both score 0.132. On the 14 test papers the warm start scores 0.194 and the matched cold start 0.198.
+
+The warm start estimates the ATT more accurately than the cold start at every checkpoint on the 25 published panels (@fig-learning, top right). Its RMSE after five epochs is nearly identical to its RMSE after 50 (0.139 and 0.140). Over the same interval the cold start improves from 0.217 to 0.153. In simulation the warm start leads by 0.033 after five epochs. By epoch 50 the cold start leads by 0.002.
+
+For the learning curves, we evaluate six checkpoints on a fixed, balanced subset of assignments. On each of the 500 simulated panels we use the same treatment mask for all four outcomes. Each published study contributes ten masks, one per replication, with all units and dates retained. Each assignment rule appears once with common adoption and once with staggered adoption. We assign one of the three pairs of warm and cold fits to each case and use that pair at every checkpoint.
+
+```{python}
+#| label: fig-learning
+#| fig-cap: "Evaluation error in pre-treatment standard deviations. The top row scores the estimated ATT. The bottom row scores the individual imputed outcomes. Dashed lines give DiD on the same 2,000 simulated and 250 published cases. Lower values indicate more accurate predictions."
+#| fig-alt: "Warm and cold starts evaluated after 1, 2, 5, 10, 25 and 50 epochs on simulated and published panels. The warm start leads early on ATT RMSE in both samples. The gap narrows as the cold start learns."
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.ticker import NullLocator
+ink,muted,bg,line = '#e6eef3','#b4c8d5','#101921','#385363'
+warm_color,cold_color = '#78e6cf','#ffbc7c'
+plt.rcParams.update({'font.family':'IBM Plex Sans','font.size':11.5,'text.color':ink,
+    'figure.facecolor':bg,'axes.facecolor':bg})
+checkpoints = [1, 2, 5, 10, 25, 50]
+
+def curve_key(fig,title,did=False):
+    fig.text(.012,.969,title,va='center',size=14,weight='bold')
+    keys=[Line2D([],[],lw=2,marker=m,ms=6,mec=bg,color=c,label=lab)
+          for lab,c,m in [('Warm start',warm_color,'o'),('Cold start',cold_color,'s')]]
+    if did:
+        keys.append(Line2D([],[],lw=1.7,ls=(0,(4,3)),color=muted,label='DiD'))
+    fig.legend(handles=keys,loc='center right',bbox_to_anchor=(1,.969),frameon=False,
+               ncol=len(keys),fontsize=10.8,handlelength=1.9,handletextpad=.52,columnspacing=1.15)
+
+def learning_panel(ax, x, warm, cold, ticks, limits, ref=None):
+    ax.set_xscale('log')
+    ax.set_xticks(checkpoints,labels=checkpoints)
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_yticks(ticks,labels=[f'{v:.2f}' for v in ticks])
+    ax.set(ylim=limits,xlim=(.88,56))
+    ax.spines[:].set_visible(False)
+    ax.tick_params(axis='both',length=0,pad=6,labelcolor=muted,labelsize=10.5)
+    ax.grid(axis='y',lw=.7,color=line,alpha=.85)
+    if ref is not None:
+        ax.axhline(ref,lw=1.55,ls=(0,(4,3)),color=muted,zorder=2)
+    for v,c,m in [(cold,cold_color,'s'),(warm,warm_color,'o')]:
+        assert len(v)==len(x) and min(v)>limits[0] and max(v)<limits[1]
+        ax.plot(x,v,color=c,lw=2.1 if len(x)==6 else 1.68,
+                marker=m,ms=6.7,markevery=[i for i,t in enumerate(x) if t in checkpoints],
+                mec=bg,mew=.95,zorder=3)
+
+# Each row gives the measured epochs, warm and cold scores, then matched DiD.
+evaluation_curves = [
+    # synthetic, ATT RMSE
+    (checkpoints,
+        [0.194696, 0.166567, 0.147563, 0.143632, 0.140738, 0.136922],
+        [0.265903, 0.232114, 0.180678, 0.193109, 0.147010, 0.134776],
+        0.227731),
+    # published, ATT RMSE
+    (checkpoints,
+        [0.211103, 0.170846, 0.139031, 0.154287, 0.141626, 0.139610],
+        [0.298575, 0.254329, 0.217414, 0.234576, 0.179715, 0.153413],
+        0.226118),
+    # synthetic, cell RMSE
+    (checkpoints,
+        [0.973241, 0.958159, 0.944565, 0.940202, 0.936642, 0.934835],
+        [1.121667, 1.090515, 1.030490, 1.025859, 0.965745, 0.945566],
+        1.139924),
+    # published, cell RMSE
+    (checkpoints,
+        [0.929431, 0.875781, 0.840531, 0.856353, 0.842046, 0.842870],
+        [0.995590, 0.939957, 0.896331, 0.907281, 0.850297, 0.833703],
+        0.944398),
+]
+fig,axes=plt.subplots(2,2,figsize=(9.25,6.85))
+fig.subplots_adjust(left=.113,right=.987,top=.838,bottom=.112,wspace=.235,hspace=.29)
+curve_key(fig,'Evaluation error by epoch',did=True)
+for j,title in enumerate(['500 simulated panels','25 published studies']):
+    axes[0,j].set_title(title,fontsize=12.4,weight='bold',pad=11,color=ink)
+for i,(x,warm,cold,did) in enumerate(evaluation_curves):
+    ax=axes.flat[i]
+    ticks,limits=([.15,.20,.25,.30],(.112,.315)) if i<2 else ([.85,.95,1.05,1.15],(.795,1.18))
+    learning_panel(ax,x,warm,cold,ticks,limits,did)
+for row,measure in enumerate(['ATT RMSE','Cell RMSE']):
+    axes[row,0].set_ylabel(measure,weight='bold',color=ink,labelpad=9)
+fig.text(.549,.024,'Training epochs (log scale)',ha='center',color=muted)
+plt.show()
+```
+
+Both starts have higher ATT error at epoch 10 than at epoch 5 on the published panels. The increase for the warm start comes from the landmines and Nigerian oil studies. Across the other 23 studies its RMSE moves from 0.117 to 0.116.
+
+The two criteria rank the networks differently at epoch 50. On the published panels the cold start has lower cell RMSE (0.834 versus 0.843, bottom right of @fig-learning), while the warm start has lower ATT RMSE.
+
+The early advantage of pretraining depends on the outcome (@fig-outcome-learning). For continuous outcomes, ATT RMSE after one epoch is 0.062 for the warm start and 0.271 for the cold start. For binary outcomes the ranking reverses, with errors of 0.214 and 0.163. At epoch 50 the warm start retains its advantage on continuous outcomes, while the cold start has lower error on indicators and counts.
+
+```{python}
+#| label: fig-outcome-learning
+#| fig-cap: "ATT RMSE by simulated outcome. We apply all four outcome distributions to each latent panel, holding adoption dates and the identities of the treated units fixed. All four plots use the same scale. Lower values indicate more accurate estimates."
+#| fig-alt: "ATT RMSE by epoch for continuous outcomes, binary outcomes, counts and fractions. The warm start has a large early advantage on continuous and fractional outcomes. The cold start has smaller error on binary outcomes after one epoch."
+# Outcome, epochs, warm RMSE, cold RMSE and matched DiD.
+outcome_curves = [
+    ("Continuous", checkpoints,
+        [0.062099, 0.056464, 0.054507, 0.052130, 0.051644, 0.050239],
+        [0.271404, 0.216371, 0.154756, 0.199030, 0.089157, 0.071180],
+        0.249535),
+    ("Binary", checkpoints,
+        [0.214291, 0.162489, 0.138617, 0.132152, 0.130442, 0.126060],
+        [0.162513, 0.158780, 0.145314, 0.132402, 0.133418, 0.120355],
+        0.131943),
+    ("Count", checkpoints,
+        [0.286910, 0.254787, 0.226450, 0.223236, 0.216998, 0.211509],
+        [0.328261, 0.294403, 0.239704, 0.239346, 0.213625, 0.202841],
+        0.267180),
+    ("Fraction", checkpoints,
+        [0.139753, 0.128339, 0.116764, 0.111821, 0.111616, 0.108807],
+        [0.273845, 0.238341, 0.167497, 0.186372, 0.122732, 0.109369],
+        0.237452),
+]
+fig,axes=plt.subplots(2,2,figsize=(9.25,6.91))
+fig.subplots_adjust(left=.078,right=.99,top=.845,bottom=.112,wspace=.205,hspace=.51)
+curve_key(fig,'ATT RMSE by outcome',did=True)
+for ax,(title,x,warm,cold,did) in zip(axes.flat,outcome_curves):
+    ax.set_title(title,fontsize=12.3,weight='bold',pad=8,color=ink)
+    learning_panel(ax,x,warm,cold,[.05,.15,.25,.35],(.022,.356),did)
+fig.text(.53,.024,'Training epochs (log scale)',ha='center',color=muted)
+plt.show()
+```
+
+### Training loss
+
+The warm start has lower cell loss in every training epoch. Over the final ten epochs, training ATT RMSE rounds to 0.139 for both starts (@fig-training-loss).
+
+```{python}
+#| label: fig-training-loss
+#| fig-cap: "Errors on the fresh training panels in each epoch. Each line uses all 50 epochs, with markers at the six evaluation checkpoints. We average squared errors across the 250 updates and three fits before taking square roots. Training scales errors by the standard deviation of visible outcomes in each panel."
+#| fig-alt: "The cold start approaches the warm start during training. The two ATT curves largely coincide over the final ten epochs. The warm start retains lower cell error."
+plt.rcParams['font.size']=11
+# Each series records one pooled RMSE per training epoch, warm then cold.
+training_curves = [
+    ("ATT RMSE", [
+        0.37120, 0.16484, 0.14959, 0.14504, 0.15573, 0.14840, 0.13784, 0.14394, 0.14368, 0.15462,
+        0.14492, 0.15734, 0.14254, 0.13677, 0.13945, 0.15675, 0.14107, 0.13898, 0.12746, 0.14120,
+        0.12914, 0.13487, 0.15075, 0.14136, 0.13469, 0.14006, 0.15045, 0.13275, 0.14892, 0.13333,
+        0.15334, 0.13540, 0.13819, 0.14815, 0.12940, 0.14502, 0.13770, 0.13602, 0.13596, 0.13597,
+        0.13804, 0.13781, 0.14348, 0.12815, 0.13407, 0.14222, 0.13175, 0.13804, 0.14010, 0.15167], [
+        0.30553, 0.24959, 0.22288, 0.20222, 0.20213, 0.19366, 0.17614, 0.17758, 0.17603, 0.17889,
+        0.17491, 0.17821, 0.17018, 0.16187, 0.16260, 0.17681, 0.16079, 0.16285, 0.15018, 0.15782,
+        0.14878, 0.15378, 0.16606, 0.15793, 0.14982, 0.15343, 0.15889, 0.14566, 0.15681, 0.14218,
+        0.15765, 0.14415, 0.14539, 0.15347, 0.13321, 0.15282, 0.14231, 0.13903, 0.13867, 0.14028,
+        0.13856, 0.14084, 0.14450, 0.13173, 0.13466, 0.14335, 0.13031, 0.13939, 0.13897, 0.14916]),
+    ("Cell RMSE", [
+        0.96591, 0.87437, 0.84727, 0.86597, 0.88493, 0.86975, 0.84193, 0.85603, 0.87531, 0.88141,
+        0.86986, 0.86979, 0.86855, 0.84735, 0.86697, 0.86448, 0.87419, 0.87914, 0.83795, 0.83967,
+        0.83538, 0.85617, 0.88587, 0.86520, 0.85841, 0.84406, 0.88951, 0.84599, 0.86515, 0.86745,
+        0.87288, 0.85162, 0.85885, 0.85917, 0.85026, 0.86917, 0.86636, 0.86378, 0.86130, 0.87097,
+        0.85408, 0.85361, 0.84017, 0.84460, 0.84318, 0.87796, 0.83845, 0.87174, 0.85860, 0.88959], [
+        1.06107, 0.99980, 0.95796, 0.96244, 0.97308, 0.95243, 0.92097, 0.92887, 0.94719, 0.94598,
+        0.93875, 0.93622, 0.93318, 0.91030, 0.93024, 0.92126, 0.92566, 0.92572, 0.88599, 0.87973,
+        0.87699, 0.89350, 0.92223, 0.90336, 0.89018, 0.87466, 0.91464, 0.87621, 0.89163, 0.89194,
+        0.89772, 0.87640, 0.88193, 0.88184, 0.86701, 0.88880, 0.88320, 0.88169, 0.87882, 0.88855,
+        0.87034, 0.86714, 0.85614, 0.85867, 0.85742, 0.89188, 0.85106, 0.88414, 0.87163, 0.90006]),
+]
+fig,axes=plt.subplots(1,2,figsize=(9.25,3.94))
+fig.subplots_adjust(left=.078,right=.991,top=.778,bottom=.2,wspace=.22)
+curve_key(fig,'Training error by epoch')
+for ax,(title,warm,cold),(ticks,limits) in zip(axes,training_curves,[
+        ([.15,.20,.25,.30,.35],(.11,.389)),([.85,.90,.95,1.,1.05],(.82,1.08))]):
+    ax.set_title(title,fontsize=12.1,color=ink,weight='bold',pad=9)
+    learning_panel(ax,range(1,51),warm,cold,ticks,limits)
+fig.text(.53,.032,'Training epochs (log scale)',color=muted,ha='center')
+plt.show()
+```
+
+## Appendix B. Published panels {#sec-panels}
+
+### Validation studies
+
+The table reports the full dimensions of each replication panel and counts of units that actually adopt and units assigned placebo treatment. Ranges reflect different outcome specifications or placebo dates. All 17 states in the Indian politics study eventually adopt. There we draw from states still untreated at placebo onset and use each state as an adopter or donor only until its actual adoption.
+
+The physician supply, mental health and municipal finance studies share Brazilian municipal data. The community health center, hospital and family planning studies share US county data. Each group receives the weight of one independent study.
+
+| Study | Publication | Units × dates | Actual | Placebo |
+|:----|:----|----:|----:|----:|
+| Physician supply in Brazil | [Carrillo and Feres (2019)](https://doi.org/10.1257/pol.20170619) | 5,565 × 54 | 4,067 | 299 |
+| Mental health in Brazil | [Dias and Fontes (2024)](https://doi.org/10.1257/pol.20220246) | 5,476 × 12 | 1,640 | 767 |
+| Municipal finance in Brazil | [Gadenne (2017)](https://doi.org/10.1257/app.20150509) | 4,578 × 14 | 339 | 847 |
+| Bank branch closings | [Nguyen (2019)](https://doi.org/10.1257/app.20170543) | 3,473 × 15 | 386 | 617 |
+| Household insurance | [Cai (2016)](https://doi.org/10.1257/pol.20130371) | 3,466 × 9 | 1,259 | 441 |
+| Corporate philanthropy | [Bertrand et al. (2021)](https://doi.org/10.1093/qje/qjab023) | 3,267 × 14 | 240 | 605 |
+| Community health centers | [Bailey and Goodman-Bacon (2015)](https://doi.org/10.1257/aer.20120070) | 3,062 × 30 | 619 | 488 |
+| US family planning | [Bailey (2012)](https://doi.org/10.1257/app.4.2.62) | 3,037 × 30 | 654 | 476 |
+| Medical implants | [Galasso and Luo (2022)](https://doi.org/10.1257/pol.20190757) | 2,703 × 11 | 241 | 492 |
+| Distributive politics in US state legislatures | [Aidt and Shvets (2012)](https://doi.org/10.1257/pol.4.3.1) | 1,574 × 14 | 328 | 249 |
+| Landmines and spatial development | [Chiovelli, Michalopoulos and Papaioannou (2025)](https://doi.org/10.3982/ECTA17951) | 1,184 × 26 | 886 | 59 |
+| Exporter quality | [Hansman et al. (2020)](https://doi.org/10.1086/708818) | 1,068 × 16 | 295 | 154 |
+| Credit and property rights | [Noack and Costello (2024)](https://doi.org/10.1086/729065) | 744 × 53 | 550 | 38 |
+| European carbon markets | [Zaklan (2023)](https://doi.org/10.1257/pol.20210028) | 385 × 9 | 304 | 16 |
+| Nigerian oil | [Rexer (2025)](https://doi.org/10.1257/aer.20220528) | 193–303 × 11 | 30–56 | 32–50 |
+| Hometown ties and government monitoring | [Chu et al. (2021)](https://doi.org/10.1257/app.20190516) | 277 × 11 | 34 | 48 |
+| Chinese village officials | [He and Wang (2017)](https://doi.org/10.1257/app.20160079) | 255 × 12 | 88 | 33 |
+| Market integration in India | [Jensen and Miller (2018)](https://doi.org/10.1257/aer.20161965) | 142 × 13 | 105 | 7 |
+| Internet access in Africa | [Hjort and Poulsen (2019)](https://doi.org/10.1257/aer.20161385) | 105–139 × 27 | 23–32 | 16–21 |
+| Trade policy uncertainty | [Handley and Limão (2015)](https://doi.org/10.1257/pol.20140068) | 139 × 10 | 9 | 26 |
+| Pollution regulation in India | [Greenstone and Hanna (2014)](https://doi.org/10.1257/aer.104.10.3038) | 124 × 21 | 26 | 19 |
+| Hospitals and mortality | [Hollingsworth et al. (2024)](https://doi.org/10.1257/aer.20230008) | 100 × 21 | 48 | 10 |
+| European job posting | [Muñoz (2024)](https://doi.org/10.1093/qje/qjad032) | 73 × 16 | 27 | 9 |
+| Organ donor registration | [Kessler and Roth (2025)](https://doi.org/10.1257/pol.20220760) | 48 × 28 | 1 | 9 |
+| Women in Indian politics | [Iyer et al. (2012)](https://doi.org/10.1257/app.4.4.165) | 17 × 23 | 17 | 2–3 |
+
+### Test studies
+
+We cross-referenced the Hull and Sant’Anna–Rangel replication collections by article and archive. Of 262 papers, 144 lay outside the new search because of prior use, source overlap, access restrictions, unsupported inputs or reserved status. Of the remaining 118, we could reconstruct 14 untreated panels satisfying the design below. For 104 we could not establish a distinct source, define untreated observations, recover the required longitudinal data or meet the size and support criteria. For example, we excluded a second study using the same underlying historical GDP series.
+
+We required 10–9,999 units, 5–99 dates and a documented comparison group or untreated period. We used the full grid of that group or period, including 377 rows with no recorded untreated outcomes. For building permits and violent crime, the outcome series begin in 1996 and 1990, respectively, when reporting begins. The panels contain 54,512 observed untreated outcomes in 105,160 cells. In the Czech procurement study a contracting authority reports the mean number of bids only in months with dated awards. Empty authority-months remain missing.
+
+| Outcome | Units × dates | Recorded | Untreated sample |
+|:--|--:|--:|:--|
+| [Home purchases](https://doi.org/10.1257/aer.104.9.2797) | 400 × 12 | 4,800 | Lawyers in the comparison group |
+| [Thai consumption](https://doi.org/10.1257/aer.20220892) | 616 × 19 | 11,668 | Before first admissible health shock |
+| [Building permits](https://doi.org/10.1257/pol.20120017) | 1,607 × 8 | 10,975 | Reporting years, censoring the reform |
+| [Household income](https://doi.org/10.1257/aer.20200751) | 175 × 5 | 631 | Control arms, censoring lottery winners |
+| [Spanish electricity](https://doi.org/10.1257/pol.20210221) | 12 × 13 | 156 | Through January 2013 |
+| [Police reports](https://doi.org/10.1257/pol.20190664) | 25 × 6 | 104 | Control stations before training |
+| [Violent crime](https://doi.org/10.1257/pol.20150578) | 734 × 10 | 5,421 | Before trade legislation |
+| [Cookstoves](https://doi.org/10.1257/pol.20140008) | 952 × 8 | 6,238 | Control households |
+| [County wages](https://doi.org/10.1257/aer.103.1.107) | 52 × 24 | 1,248 | Before repeal in 1875 |
+| [Reported offenses](https://doi.org/10.1257/aer.103.6.2437) | 103 × 30 | 3,090 | Before July 2006 pardon |
+| [Service exports](https://doi.org/10.1257/pol.20200808) | 227 × 12 | 1,644 | Destinations with zero exposure |
+| [Procurement bids](https://doi.org/10.1257/pol.20150511) | 2,165 × 22 | 3,716 | Before procurement reform |
+| [Worker output](https://doi.org/10.1257/aer.20190920) | 467 × 8 | 3,728 | Before gift experiment |
+| [Provincial output](https://doi.org/10.1257/aer.104.7.2185) | 95 × 13 | 1,093 | Before compulsory administration |
+
+We draw the first placebo adoption after 45–80% of the dates, rounded down, requiring at least three pre-treatment dates, two subsequent dates including adoption and positive observed pre-treatment variance. At least ten candidate adopters must have two recorded pre-treatment outcomes and one recorded outcome at or after the last cohort’s onset. All 14 papers supply enough never-exposed units. Eligibility uses the observation pattern. The assignment scores use only pre-treatment values. @fig-studies reports results for each study.
+
+```{python}
+#| label: fig-studies
+#| fig-cap: "Test results by study. Each row uses 180 assignments. ATT RMSE and mean signed ATT error are in pre-treatment standard deviations. The signed error column refers to PanelFormer. Positive errors indicate that the predicted untreated mean is too low."
+#| fig-alt: "Individual test study errors under continuous and mixed training, synthetic control and synthetic difference-in-differences, with signed errors for PanelFormer."
+# Rows follow the study list. The last entry is a signed error.
+study_rows = [
+    ('Home purchases', [0.1612893, 0.0727465, 0.057886, 0.3813984, -0.0481784]),
+    ('Thai consumption', [0.2155554, 0.0887985, 0.1993644, 0.0900587, -0.038511]),
+    ('Building permits', [0.1307113, 0.1514767, 0.1054282, 0.0943865, -0.1141569]),
+    ('Household income', [0.2653038, 0.2297589, 0.2319092, 0.2792237, -0.1052319]),
+    ('Spanish electricity', [0.1323066, 0.1384936, 0.2620236, 0.1209531, -0.0507223]),
+    ('Police reports', [0.6623235, 0.5221985, 0.7014869, 0.7041585, 0.1754089]),
+    ('Violent crime', [0.0533538, 0.0424927, 0.0531994, 0.0535896, -0.0178297]),
+    ('Cookstoves', [0.1627228, 0.0531004, 0.0411425, 0.2961474, -0.033302]),
+    ('County wages', [0.060544, 0.0583813, 0.0529964, 0.1430606, -0.0009686]),
+    ('Reported offenses', [0.0841546, 0.0869423, 0.316945, 0.0248228, -0.012968]),
+    ('Service exports', [0.0518428, 0.0518611, 0.0789341, 0.0455495, 0.0178643]),
+    ('Procurement bids', [0.37457, 0.30668, 0.2510782, 0.2954555, 0.2402318]),
+    ('Worker output', [0.0854198, 0.0947906, 0.0905627, 0.0839118, -0.0481428]),
+    ('Provincial output', [0.1469553, 0.1507186, 0.1682023, 0.170997, -0.0368888]),
+]
+fig,ax=plt.subplots(figsize=(9.25,6.22))
+fig.subplots_adjust(0,0,1,1)
+ax.set(xlim=(0,9.25),ylim=(13.9,-2.52))
+ax.axis('off')
+xs=[4.09,5.36,6.5,7.61,9.08]
+ax.text(.06,-1.97,'ATT RMSE by test study',size=14.5,weight='bold',va='center',color=ink)
+ax.text(xs[-1],-1.97,'Signed error',va='center',ha='right',color=muted)
+ax.plot([7.89,7.89],[-1.35,13.5],color=line,lw=1)
+for x,name in zip(xs,['Continuous','Mixed','Synth','SDID','Mixed']):
+    ax.text(x,-.94,name,ha='right',va='center',weight='bold',size=11.8,color=green if name=='Mixed' else ink)
+for i,(name,vals) in enumerate(study_rows):
+    y=i+.13
+    if i%2==0: ax.axhspan(y-.5,y+.5,color=faint,zorder=-2)
+    ax.text(.06,y,name,va='center',size=11.6,color=ink)
+    for j,(x,v) in enumerate(zip(xs,vals)):
+        lab=(f'{v:+.3f}' if j==4 else f'{v:.3f}').replace('-','−')
+        ax.text(x,y,lab,va='center',ha='right',color=green if j in (1,4) else ink,size=11.6)
+plt.show()
+```
+
+### Variation across panels
+
+@fig-support groups assignments by the length of the observed history, the number of donors and the prevalence of zeros. We chose the cutoffs before scoring the test sample. Within each assignment we take the median across target cells of the number of observed pre-treatment dates for that unit and the number of nonadopters observed at that date. A source can contribute to both sides of a cutoff.
+
+```{python}
+#| label: fig-support
+#| fig-cap: "Reduction in ATT RMSE from adding binary outcomes, counts and fractions to training. Positive values favor mixed training. Lines give paired 95% source intervals. Each label reports the percentage reduction and the number of contributing sources in parentheses."
+#| fig-alt: "Paired estimates by available history, donor pool and pre-treatment zero share for validation and test."
+# Each entry gives the percentage reduction, interval and source count.
+strata = [
+    ('All assignments', [[59.861374, 30.744757, 73.940469, 21], [20.389921, 11.282706, 29.393313, 14]]),
+    ('< 10 pre-periods', [[68.183269, 29.487005, 79.511455, 17], [19.357917, 10.030327, 25.381644, 12]]),
+    ('≥ 10 pre-periods', [[53.881612, -0.066172, 75.810093, 11], [36.782503, -4.083883, 55.043195, 4]]),
+    ('< 100 donors', [[-5.7726, -13.73336, 0.98811, 10], [17.723866, -3.39996, 20.537129, 6]]),
+    ('≥ 100 donors', [[69.284177, 45.740251, 83.735302, 14], [26.232719, 11.226012, 53.361224, 8]]),
+    ('< 50% zeros', [[24.4871, -0.074843, 42.805797, 17], [14.896438, -3.151409, 27.17393, 11]]),
+    ('≥ 50% zeros', [[73.499109, 52.673005, 92.095211, 4], [24.388647, 21.156576, 67.36756, 3]]),
+]
+fig,axes=plt.subplots(1,2,figsize=(9.25,4.84))
+fig.subplots_adjust(left=.23,right=.847,wspace=.91,top=.77,bottom=.102)
+fig.text(.006,.944,'RMSE reduction from mixed training',weight='bold',size=14)
+fig.text(.937,.944,'Higher is better',ha='right',color=muted)
+yy=[7.3,5.9,4.9,3.5,2.5,1.1,.1]
+for j,(ax,sample,color) in enumerate(zip(axes,['Validation','Test'],[sky,green])):
+    ax.set_title(sample,weight='bold',size=13,color=ink,pad=10)
+    ax.set(xlim=(-54,102),ylim=(-.52,7.94))
+    ax.set_xticks([-50, 0, 50, 100],[f'{x}%' for x in [-50, 0, 50, 100]])
+    ax.tick_params(length=0,labelsize=10,labelcolor=muted)
+    ax.spines[:].set_visible(False)
+    ax.set_yticks([])
+    ax.grid(axis='x',color=line,lw=.74)
+    ax.axvline(0,color=muted,lw=1.18)
+    for y,(label,rows) in zip(yy,strata):
+        v,lo,hi,n=rows[j]
+        if j==0:
+            ax.text(-.08,y,label,va='center',ha='right',transform=ax.get_yaxis_transform(),
+                    weight='bold' if y==yy[0] else 'normal',size=11.5)
+        ax.plot([lo,hi],[y,y],lw=2.5,color=color)
+        ax.plot(v,y,marker='o',ms=8.8,mec=bg,color=color)
+        ax.text(1.05,y,f'{v:+.1f}%  ({n})'.replace('-','−'),color=color,va='center',size=11.4,
+                weight='bold' if y==yy[0] else 'normal',transform=ax.get_yaxis_transform())
+plt.show()
+```
+
+In validation, the advantage of mixed training is concentrated in panels with at least 100 donors. In the test sample, the point estimates favor mixed training on both sides of that threshold. In both samples the gains are larger when at least half of the pre-treatment entries are zero.
+
+Over half the pre-treatment observations are zero in four validation studies covering bank branch closings, corporate philanthropy, medical implants and landmines. On the remaining 21 studies, RMSE falls from 0.164 to 0.124, a 24.5% reduction (−0.1% to 42.8%).
+
+Three test studies meet the zero-share cutoff. Together they account for 69.4% of the reduction in pooled mean squared error. In the Rajasthan police study, which accounts for 54.7% on its own, the outcome records whether a station filed a report following a decoy visit. Across the 11 test studies with fewer zeros, mixed training reduces RMSE by 14.9% (−3.2% to 27.2%).
+
+Mixed training lowers test RMSE by 22.4% with common adoption and by 18.4% with staggered adoption. Among the five selection rules, the largest reduction is under random assignment (34.8%). Selection on the first principal component is the exception, with an 8.5% increase (−27.4% to 42.3%).
+
+On the 14 test papers, mixed training improves on continuous training in eight. Omitting one paper at a time gives reductions in pooled RMSE from 18.7% to 21.3%. On validation, PanelFormer reduces RMSE relative to synthetic control by 22.1% (−5.3% to 42.6%) and relative to matrix completion by 29.2% (9.0% to 46.7%).
+
+### Coverage and common support
+
+The full comparison retains all recorded targets. In the Czech procurement panel MC falls back on BJS imputation for 13,974 targets because a validation split cannot preserve the observed row and date support. The first two rows below the total describe the data. The remaining rows count targets for which a conventional estimator uses a fallback prediction under the rules in Appendix A. We count unsupported unit or date effects for BJS and MC, and all MC targets when cross-validation is infeasible. MatrixFormer predicts on every grid. An entirely blank date requires the panel-wide scale.
+
+| Targets | Validation | Test |
+|:--|--:|--:|
+| Total scored | 6,181,679 | 694,672 |
+| No own history | 76,883 | 0 |
+| No visible donor at date | 24 | 16 |
+| BJS imputation | 76,907 | 16 |
+| DiD, either donor rule | 76,911 | 16 |
+| Synth | 76,931 | 16 |
+| MC | 76,907 | 13,990 |
+| SDID | 76,911 | 16 |
+| Covariance neighbors | 76,911 | 20 |
+
+Under **common support** we keep an assignment only if all methods can score every target without the auxiliary predictions above. This leaves 3,167 validation assignments from 18 sources and 2,324 test assignments from 13. The corresponding PanelFormer and SDID errors are 0.138 and 0.142 in validation and 0.182 and 0.258 on test. The reduction in test error relative to Synth rises from 22.9% to 27.1% (10.4% to 46.9%). This restriction excludes the Czech procurement study, where Synth outperforms PanelFormer.
+
+**Balanced panels.** Requiring a fully observed untreated grid and common adoption leaves 360 test assignments in four studies. No validation panel satisfies both restrictions. On the test panels MC scores 0.163, SDID 0.226 and PanelFormer 0.094.
+
+## Appendix C. Using PanelFormer {#sec-panelformer}
+
+The `panelformer` Python package estimates the ATT from two matrices. Each row is a unit and each column is a date. Supply recorded outcomes in `Y`, with `np.nan` for missing observations, and treatment status in `W`, including at dates with missing outcomes. Keep the rows and dates in the same order in both matrices.
+
+With Python 3.10 or later and Git installed, run the following command to install [PanelFormer from GitHub](https://github.com/apoorvalal/panelformer).
+
+```sh
+python -m pip install git+https://github.com/apoorvalal/panelformer.git@v0.1.0
+```
+
+The first call to `from_pretrained` downloads the [warm-start weights](https://huggingface.co/meanmrmustard/panelformer) from Hugging Face. Prediction runs locally.
+
+### Estimating the ATT
+
+In this example the first unit adopts in period four, the second in period six and the last two remain untreated.
+
+```python
+import numpy as np
+from panelformer import PanelFormer
+
+Y = np.array([[10, 11, 12, 16, 17, 18],
+              [ 6,  7,  8,  9, 10, 13],
+              [ 4,  5,  6,  7,  8,  9],
+              [ 7,  8,  9, 10, 11, 12]], dtype=float)
+W = np.zeros_like(Y, dtype=bool)
+W[0, 3:] = True
+W[1, 5:] = True
+
+model = PanelFormer.from_pretrained(device="cpu")
+result = model.estimate_att(Y, W)
+print(round(result.att, 3), result.n_treated)  # 3.533 4
+```
+
+PanelFormer hides all treated outcomes before computing the means and standard deviations used for prediction. The first adopter contributes three observations and the second contributes one. The estimated ATT is 3.533 in the original units. If the parallel one-unit increases had continued without treatment, the four effects would have been 3, 3, 3 and 2, averaging 2.75. The network understates the untreated mean by 0.783 in this example.
+
+- `result.att` is the mean of the observed outcomes less their imputed untreated values over the `result.n_treated` recorded treated cells.
+- `result.counterfactual` contains the predicted untreated outcomes in treated cells and the original observations elsewhere. To obtain this matrix alone, call `model.impute(Y, W)`.
+- `result.effects` contains the differences that enter the average. All other entries are missing.
+
+The released model is the first of the three warm-start fits (seed 7201, epoch 50). Its pooled ATT RMSE on the 25 published panels is 0.139. Averaging squared errors across the three warm-start fits before taking the square root gives 0.143.
+
+### Continued training
+
+The optional training module can generate new panels that resemble a particular study. Install it with the following command.
+
+```sh
+python -m pip install "panelformer[train] @ git+https://github.com/apoorvalal/panelformer.git@v0.1.0"
+```
+
+The simulator requires at least two dates before the first adoption, some pre-treatment data for each unit and at least one never-treated unit. Treatment must remain in effect once a unit adopts. The following example uses the matrices above.
+
+```python
+from panelformer.calibration import SeedPanel
+from panelformer.training import continue_training
+
+generator = SeedPanel.fit(Y, W)
+Y0_sim, W_sim = generator.sample(seed=7)
+adapted = continue_training(
+    model, generator=generator, epochs=1,
+    device="auto", output_dir="runs/local"
+)
+print(adapted.estimate_att(Y, W).att)
+```
+
+`SeedPanel.fit` approximates the joint distribution of untreated outcomes conditional on the observed adoption calendar. It uses only recorded untreated observations. Within adoption cohorts, the simulator resamples unit levels, factor loadings and residual scales together. It resamples common shocks in blocks, adds serially correlated unit shocks and maps the draws back to the empirical distribution of the outcome. Each draw has the same dimensions and treatment dates as the seed panel.
+
+`sample` returns one complete untreated panel and its mask for inspection. `continue_training` draws fresh panels, updates the model in place and saves the weights locally. Reload them with `PanelFormer.from_pretrained("runs/local")`. Omitting `generator` uses the four outcome distributions and five assignment rules in the paper. The common curriculum produced the released weights.
+
+### Replication
+
+The [replication scripts](https://github.com/apoorvalal/panelformer/tree/v0.1.0/examples) are also included in the [source package](panelformer-0.1.0.tar.gz){download="panelformer-0.1.0.tar.gz"}. From the unpacked directory, run `python examples/train.py warm --seed 7201` to start from the original MatrixFormer weights. Replace `warm` with `cold` to start from random weights on the same sequence of synthetic panels. Each command runs 50 epochs. The other paired fits use seeds 7202 and 7203.
+
+## Appendix D. Wombat scaling experiments {#sec-wombat}
+
+These experiments use the 500 simulated panels and the 25 validation studies. We vary network size, training duration and the distribution of simulated panels. We evaluate each change on the same placebo assignments. The width comparison averages squared errors across matched fits. The continuation curves follow one fixed trajectory at each width.
+
+### Model size
+
+We vary the width of the eight transformer layers and train each model from scratch on the same 50,000 panels per fit. On the validation studies, ATT RMSE falls with each increase in size up to 78M parameters (@fig-wombat-size). The largest reduction occurs between 0.77M and 6.34M.
+
+```{python}
+#| label: fig-wombat-size
+#| fig-cap: "ATT RMSE after 50 epochs, in pre-treatment standard deviations. M denotes millions of parameters."
+#| fig-alt: "Validation RMSE falls from 0.340 at 0.77M parameters to 0.154 at 78M, then rises to 0.160 at 198M. Simulated error continues to decline slightly."
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.ticker import FuncFormatter
+
+paper_bg, paper_fg, paper_note, rule = '#101921','#e6eef3','#b4c8d5','#385363'
+blue, amber, mint = '#91baff','#ffbd81','#76e4ce'
+plt.rcParams.update({'font.family':['IBM Plex Sans','DejaVu Sans'], 'font.size':12,
+    'text.color':paper_fg, 'figure.facecolor':paper_bg, 'axes.facecolor':paper_bg,
+    'axes.labelcolor':paper_note, 'xtick.color':paper_note, 'ytick.color':paper_note})
+
+# The columns use the two seeds shared by all five sizes.
+size_rmse = {
+    'synthetic': [0.175112, 0.131536, 0.130957, 0.130553, 0.129547],
+    'original25': [0.340113, 0.168989, 0.168242, 0.153615, 0.160177],
+}
+fig, ax = plt.subplots(figsize=(9,3.05))
+
+fig.subplots_adjust(0,0,1,1)
+ax.set(xlim=(0,9),ylim=(2.10,5.15))
+ax.axis('off')
+xx = np.linspace(2.10,8.32,5)
+ax.text(.05,4.88,'ATT RMSE by model size',size=14,weight='bold',va='center')
+ax.text(8.36,4.88,'Lower is better',va='center',ha='right',color=paper_note,size=11.8)
+ax.text(.05,4.48,'Sample',va='center',color=paper_note)
+for pos,label in zip(xx,['0.77M','6.34M','21.45M','78M','198M']):
+    ax.text(pos,4.48,label,ha='center',va='center',color=paper_note,weight='bold')
+for j,(key,label) in enumerate(zip(size_rmse,['Simulation','Validation'])):
+    y = 3.70 - 1.05*j
+    ax.axhline(y+.54,lw=.8,color=rule)
+    color = [blue,mint][j]
+    ax.text(.05,y,label,va='center',color=color,size=12.6,weight='bold')
+    v = np.array(size_rmse[key])
+    # One vertical scale for both rows, each with its own baseline.
+    ys = y-.35 + 3.15*(v-v.min())
+    ax.plot(xx,ys,color=color,lw=2,marker='o',ms=8,mec=paper_bg)
+    for i,(col,h,val) in enumerate(zip(xx,ys,v)):
+        ax.text(col,h+.10,f'{val:.3f}',va='bottom',ha='center',size=11.8,
+                weight='bold' if i==3 else 'normal',color=color,
+                bbox=dict(boxstyle='square,pad=.02',fc=paper_bg,ec='none'))
+plt.show()
+```
+
+Widening from 78M to 198M lowers simulated RMSE by 0.8% and raises validation RMSE by 4.3% (paired 95% interval −2.2% to 10.7%).
+
+### Training duration
+
+We resume the 6.34M, 78M and 198M models at epoch 50. Each receives the same 50,000 fresh draws from the original simulator, in the same order. We retain the optimizer state and hold each model’s learning rate at its epoch 50 value.
+
+Doubling the training sample lowers simulated ATT RMSE at all three sizes (@fig-wombat-duration). On the validation studies, RMSE rises by 2.7% for 6.34M and 8.9% for 78M. For 198M it falls by 3.4% (95% interval 0.1% to 6.4%).
+
+```{python}
+#| label: fig-wombat-duration
+#| fig-cap: "Percentage change in ATT RMSE from each model’s epoch 50 value. The 198M markers show the four completed evaluations at epochs 50, 60, 70 and 100. The diamond shows a separate run in which the 6.34M model repeats its first 10,000 panels during epochs 51–60."
+#| fig-alt: "At epoch 100, validation error is 2.7% higher at 6.34M, 8.9% higher at 78M and 3.4% lower at 198M."
+# Each sample lists fresh draws for 6.34M, 78M and 198M, then the replay.
+duration_rmse = {
+    'synthetic': [
+        [.133155,.143526,.134687,.133042,.132574,.131355],
+        [.131942,.138091,.133273,.129988,.129571,.127050],
+        [.129875,.138303,.133831,.127419],
+        .134308],
+    'original25': [
+        [.164214926,.158414804,.171822464,.173992930,.158437913,.168709609],
+        [.145749991,.152549056,.153921699,.158044337,.147424379,.158676759],
+        [.153121110,.157293304,.152530378,.147926179],
+        .159497519],
+}
+
+fig, axes = plt.subplots(1,2,figsize=(9,4.65))
+fig.subplots_adjust(left=.078,right=.99,top=.733,bottom=.19,wspace=.12)
+fig.text(.008,.95,'Change in ATT RMSE from epoch 50',weight='bold',size=14,va='center')
+fig.text(.93,.95,'Lower is better',ha='right',va='center',size=11.8,color=paper_note)
+styles = [(blue,'o','6.34M'), (amber,'s','78M'), (mint,'^','198M'), ('#d1b2fc','D','6.34M replay')]
+keys = [Line2D([],[],color=c,marker=m,label=l,ms=7,mec=paper_bg,lw=0 if m=='D' else 2.2)
+        for c,m,l in styles]
+fig.legend(handles=keys,loc='upper center',bbox_to_anchor=(.5,.915),ncol=4,
+           frameon=False,labelcolor=paper_fg,handletextpad=.48,columnspacing=1.4)
+epochs = [50,60,70,80,90,100]
+for i,(key,name) in enumerate(zip(duration_rmse,['Simulation','Validation studies'])):
+    ax = axes[i]
+    ax.set_title(name,size=12.6,color=paper_fg,weight='bold',pad=9)
+    ax.spines[:].set_visible(False)
+    ax.set(xlim=(48,114),ylim=(-5,12),xticks=epochs,yticks=[-4,0,4,8,12])
+    ax.tick_params(length=0,pad=6,labelleft=i==0)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda y,_: f'{y:.0f}%'.replace('-','−')))
+    ax.grid(axis='y',lw=.75,color=rule)
+    ax.axhline(0,color=paper_note,lw=1.1)
+    ax.set_axisbelow(True)
+    values = duration_rmse[key]
+    for j,(color,m,_) in enumerate(styles[:3]):
+        y = 100*(np.array(values[j])/values[j][0]-1)
+        if j==2:
+            ax.plot(epochs[:3],y[:3],marker=m,ms=8,mec=paper_bg,color=color,lw=2.25)
+            ax.plot(100,y[-1],marker=m,ms=8,mec=paper_bg,color=color,ls='none')
+        else:
+            ax.plot(epochs,y,marker=m,ms=7.5,mec=paper_bg,color=color,lw=2.25)
+        label_y = y[-1] + ([.63,0,-.57][j] if i==0 else 0)
+        ax.text(102,label_y,f'{y[-1]:+.1f}%'.replace('-','−'),va='center',color=color,
+                weight='bold',size=11.5)
+    replay = 100*(values[3]/values[0][0]-1)
+    ax.plot(60,replay,marker='D',mec=paper_bg,color=styles[3][0],ms=8)
+fig.text(.52,.025,'Training epochs',color=paper_note,ha='center')
+plt.show()
+```
+
+At 6.34M we also repeat the first 10,000 panels during epochs 51–60. Validation RMSE at epoch 60 is 0.1595 with repeated panels and 0.1584 with fresh draws.
+
+### Calibration of the training distribution
+
+The warm-start experiment in [the main text](#sec-outcome-ablation) added binary outcomes, counts and fractions to continuous outcomes. Here we start with all four families and ask whether fitting the simulator to data improves transfer. We fit one model of untreated outcomes to each of seven separate calibration studies and sample the seven models with equal probability.
+
+**Fitted dependence** replaces the latent process with estimates of common factors, persistence and volatility from those studies. It retains the original four outcome laws. **Full calibration** also maps simulated ranks to the fitted outcome quantiles. We train each specification for five epochs (5,000 panels and 1,250 updates) using the same panel sizes and treatment masks across specifications.
+
+```{python}
+#| label: fig-wombat-mix
+#| fig-cap: "Validation ATT RMSE relative to the original four-family curriculum at the same width and five-epoch budget. Bars give paired 95% intervals across 21 sources. The original RMSE was 0.230 for 6.34M and 0.209 for 78M."
+#| fig-alt: "Full calibration raises validation RMSE by 5.4% at 6.34M and 19.2% at 78M."
+# Percent change and paired 95% bounds, relative to the original at each width.
+calibration_changes = [
+    [-1.344617,-12.991633,9.970881],
+    [6.721212,-6.373889,20.113293],
+    [5.364263,-9.789196,19.953595],
+    [19.184879,1.050485,37.400675],
+]
+
+fig, ax = plt.subplots(figsize=(9,3.32))
+fig.subplots_adjust(left=.36,right=.875,top=.76,bottom=.19)
+fig.text(.008,.927,'Change in ATT RMSE from original curriculum',size=14,weight='bold',va='center')
+fig.text(.93,.927,'Lower is better',size=11.8,color=paper_note,va='center',ha='right')
+ax.spines[:].set_visible(False)
+ax.set(xlim=(-15,40),ylim=(-.52,3.85),xticks=[-10,0,10,20,30,40],yticks=[])
+ax.tick_params(length=0,pad=8,labelsize=11)
+ax.set_axisbelow(True)
+ax.grid(axis='x',lw=.75,color=rule)
+ax.axvline(0,color=paper_note,lw=1.25)
+ax.xaxis.set_major_formatter(FuncFormatter(lambda x,_: f'{x:.0f}%'.replace('-','−')))
+for j,(point,lo,hi) in enumerate(calibration_changes):
+    h = [3.4,2.47,.95,.02][j]
+    c,m,lab = styles[j%2]
+    ax.plot([lo,hi],[h,h],color=c,lw=2.5)
+    ax.plot(point,h,marker=m,color=c,mec=paper_bg,ms=9)
+    ax.text(-.05,h,lab,color=c,va='center',ha='right',transform=ax.get_yaxis_transform())
+    ax.text(1.22,h,f'{point:+.1f}%',color=c,va='center',ha='right',weight='bold',
+            transform=ax.get_yaxis_transform())
+for h,label in [(2.935,'Fitted dependence'),(.485,'Full calibration')]:
+    ax.text(-.68,h,label,weight='bold',va='center',size=11.7,transform=ax.get_yaxis_transform())
+plt.show()
+```
+
+Fitting dependence alone lowers validation RMSE by 1.3% for 6.34M and raises it by 6.7% for 78M (@fig-wombat-mix). Fitting the outcome quantiles as well raises error at both sizes.
+
+### Fine-tuning language transformers {#sec-wombat-qwen}
+
+The 6.34M and 78M MatrixFormer models trained from scratch both outperform the two pretrained language transformers (@fig-wombat-qwen). They finish with lower training loss and estimate the ATT more accurately on both simulated and published panels. Each model sees the same 50,000 panels and treatment masks in the same order over 12,500 updates. Training times differ.
+
+We give each transformer one numeric token per unit and one per date. Unit tokens summarize untreated outcomes and treatment histories with 64 cosine coefficients per series. Date tokens summarize the available donor outcomes and histories. Bidirectional attention lets each adopter use contemporaneous observations from untreated units. The model predicts each missing outcome by adding unit and date effects and a rank-64 interaction to the unit’s mean standardized outcome before adoption.
+
+For [Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B/tree/060db6499f32faf8b98477b0a26969ef7d8b9987), we update all 24 transformer layers and the numeric input and output layers (358 million parameters). For [Qwen3-14B-Base](https://huggingface.co/Qwen/Qwen3-14B-Base/tree/0b0bd3732e2c374d483664439ea334928b65f304), we freeze the transformer and store its projections in eight bits. We train the numeric layers and rank-8 adapters (LoRA) on the query and value projections in all 40 layers (7.96 million parameters).
+
+```{python}
+#| label: fig-wombat-qwen
+#| fig-cap: "Each point averages squared imputation errors on the training panels over five epochs. The table reports ATT RMSE in pre-treatment standard deviations after 50 epochs. Cold denotes MatrixFormer trained from scratch. Warm denotes the released PanelFormer."
+#| fig-alt: "Both Qwen models finish with higher cell loss and higher ATT RMSE than the three panel models. Validation RMSE is 0.265 for Qwen3 and 0.206 for Qwen2.5."
+qwen_losses = [
+    [1.009760, 1.015453, 1.002661, 0.987125, 0.983080, 0.994948, 0.927494, 0.927824, 0.885593, 0.947297],
+    [0.978699, 0.941438, 0.899353, 0.879702, 0.873544, 0.890002, 0.824887, 0.838818, 0.813105, 0.878093],
+    [0.988163, 0.889741, 0.851489, 0.831358, 0.812966, 0.823968, 0.763381, 0.776811, 0.748216, 0.808825],
+    [0.984816, 0.886654, 0.847650, 0.812566, 0.799073, 0.808798, 0.748908, 0.759926, 0.730756, 0.792971],
+    [0.795008, 0.751815, 0.730699, 0.726512, 0.733120, 0.759149, 0.709305, 0.727641, 0.702199, 0.772793],
+]
+qwen_scores = [
+    [0.184940, 0.265374],
+    [0.155161, 0.205580],
+    [0.133155, 0.164215],
+    [0.131942, 0.145750],
+    [0.132416, 0.139317],
+]
+
+fig = plt.figure(figsize=(9,6.4))
+fig.text(.012,.971,'Training cell loss',weight='bold',size=14,va='top')
+fig.text(.936,.964,'Lower is better',ha='right',va='top',size=11.5,color=paper_note)
+ax = fig.add_axes([.086,.548,.889,.348])
+ax.spines[:].set_visible(False)
+ax.set(xlim=(3.8,51.2),ylim=(.67,1.045),xticks=np.arange(5,51,5),
+       yticks=[.70,.80,.90,1.0],xlabel='Epoch at end of five-epoch interval')
+ax.yaxis.set_major_formatter(FuncFormatter(lambda y,_: f'{y:.2f}'))
+ax.tick_params(length=0,pad=5)
+ax.grid(axis='y',lw=.7,color=rule)
+ax.set_axisbelow(True)
+series = [
+    ('Qwen3-14B', '#f5a5ce', 'o', '-'),
+    ('Qwen2.5-0.5B', '#c2aeff', 's', '-'),
+    ('6.34M cold',blue,'^','--'),
+    ('78M cold',amber,'s','-'),
+    ('78M warm',mint,'o','-'),
+]
+fig.text(.012,.411,'ATT RMSE at epoch 50',weight='bold',size=14,va='top')
+tab = fig.add_axes([.012,.012,.97,.332])
+tab.set(xlim=(0,1),ylim=(-.52,5.65))
+tab.axis('off')
+cols = [.651,.985]
+tab.text(.0,5.06,'Model',va='center',color=paper_note,weight='bold',size=11.5)
+for x,name in zip(cols,['Simulation','Validation']):
+    tab.text(x,5.06,name,ha='right',va='center',size=11.5,color=paper_note,weight='bold')
+tab.axhline(4.53,color=rule,lw=1.2)
+tab.axhline(2.5,color=rule,lw=.85)
+for i,(name,c,m,ls) in enumerate(series):
+    ys = qwen_losses[i]
+    args = dict(color=c,marker=m,mec=paper_bg,ms=6.9,lw=2.15,linestyle=ls)
+    ax.plot(np.arange(5,51,5),ys,**args)
+    tab.plot([.002,.042,.082],[4-i]*3,markevery=[1],**args)
+    tab.text(.102,4-i,name,color=c,va='center',weight='bold',size=11.7)
+    for x,v in zip(cols,qwen_scores[i]):
+        tab.text(x,4-i,'—' if v is None else f'{v:.3f}',ha='right',va='center',
+                 color=paper_fg if v is not None else paper_note,size=12)
+plt.show()
+```
+
+On the validation studies, ATT RMSE exceeds that of the 78M cold start by 41.0% for Qwen2.5 (95% interval 19.6% to 69.7%) and 82.1% for Qwen3 (36.8% to 141.1%). Doubling Qwen2.5 training to 100 epochs leaves its error nearly unchanged at 0.206. The comparison includes the compression of each series into 64 coefficients and the low-rank prediction layer as well as the language transformer.
+
+## Appendix E. Huber contamination {#sec-huber}
+
+An unusually high outcome for a donor may reflect a one-time shock or a persistent difference between units. We vary how often the network encounters each pattern during training. Starting from the released 78M PanelFormer, we run two continuations for another 100 epochs. Both use the same 100,000 new latent panels, outcome families, treatment masks and learning rate schedule. We reset AdamW in both runs and retain the squared error loss on hidden cells.
+
+The **ordinary continuation** uses fresh draws from the original mixed curriculum. For the **Huber continuation** we divide the panels into three groups of roughly equal size. We leave the first group unchanged. In the second we add large shocks to a small fraction of cells. In the third we apply a single shock to each selected unit at every date. We add the shocks to the latent panel after assigning treatment. For binary, count and fractional outcomes we draw a new set of link parameters for the affected cells in each panel and resample those responses. The original pre-treatment scale and the outcomes in unaffected cells stay fixed. The network predicts the resulting outcomes, including the shocks.
+
+### Shock distributions {#sec-shock-design}
+
+Let $\sigma$ be the standard deviation of the latent outcomes before the first adoption. For each selected cell or unit we add a mean-zero Gaussian draw with variance $(k^2-1)\sigma^2$. On panels with isolated shocks we draw the selection probability uniformly from 0.5% to 2.5% and $k$ uniformly from 4 to 8. For persistent shocks we select units with probability drawn uniformly from 4% to 12%, draw $k$ uniformly from 2 to 4 and hold each selected unit’s shock fixed over time. The isolated-shock exercise in the [comparison below](#sec-huber-results) uses $k=6$.
+
+Both continuations raise the learning rate to $10^{-6}$ over 100 updates and then lower it to $10^{-7}$ on a cosine schedule. We chose the 25,000-update endpoint before training.
+
+### Comparison with ordinary continuation {#sec-huber-results}
+
+The released model has lower test RMSE than either continuation (@tbl-huber). Adding rare shocks reduces test RMSE by 3.2% relative to ordinary continuation (95% interval −1.2% to 11.3%). In validation, ordinary continuation performs better.
+
+| Sample | Released | Ordinary | Huber | Change |
+|:--|--:|--:|--:|--:|
+| Primary (12) | 0.16492 | 0.17282 | 0.16705 | −3.33% |
+| Replication (8) | 0.29953 | 0.28721 | 0.27662 | −3.69% |
+| **Pooled (20)** | **0.22848** | **0.22564** | **0.21760** | **−3.56%** |
+| Validation | 0.13932 | 0.13678 | 0.15363 | +12.31% |
+| Test | 0.19362 | 0.20197 | 0.19547 | −3.22% |
+| Simulation | 0.13242 | 0.12737 | 0.12960 | +1.75% |
+
+: ATT RMSE after 100 additional epochs. Change is the percentage change from ordinary to Huber continuation. Negative values favor Huber. The pooled row gives equal weight to all 20 sources from the original shock experiment. {#tbl-huber}
+
+The original shock experiment used 3,600 placebo assignments across 12 primary and eight replication sources. On the primary sources the paired interval for Huber minus ordinary continuation spans zero (−0.01414 to 0.00152). Across all 20, Huber improves on ten and does worse on ten. The gains outweigh the losses, reducing pooled RMSE by 0.00804 (95% interval 0.00267 to 0.01381). Omitting one source at a time gives reductions of 3.0% to 4.7%.
+
+**Sensitivity to the benchmark.** Synthetic DiD performs best on these 20 sources (0.166), followed by MC (0.203). Both outperform all three models in @tbl-huber. The released PanelFormer has 37.3% higher RMSE than SDID (1.7% to 70.4%) and 2.3% lower RMSE than its continuous counterpart (−18.6% to 18.4%). The SDID advantage persists on the 3,404 assignments with common support (0.165 versus 0.229) and on the 450 balanced, common-adoption assignments in five studies (0.165 versus 0.181).
+
+An earlier sensitivity exercise selected four balanced panels of at most 96 units and 36 consecutive dates per primary source. On those 864 different masks, MC scored 0.231, DiD 0.243, Huber 0.355, ordinary continuation 0.383, PanelFormer 0.388 and Synth 0.450. On the 12 full panels SDID scores 0.153, PanelFormer 0.165 and MC 0.175. The subsampling changes the units, dates and placebo assignments together.
+
+**Isolated shocks.** In 128 simulations we add large shocks to 1.5% of cells on average. When the target is the realized untreated outcome including the shock, Huber lowers ATT RMSE by 8.3%. Holding predictions fixed and changing the target to the outcome absent the shock raises the reduction to 45.3% (0.353 to 0.193). The latter exercise measures recovery of a shock-free series. On the 20 sources in the shock experiment we find similar gains with and without a pre-treatment observation more than four standard deviations from the mean (3.1% and 3.0%).
+
+### Huber continuation after training from scratch {#sec-huber-cold}
+
+We train three sizes of MatrixFormer from scratch for 50 epochs on the original mixed curriculum. We then give each the same 100,000 additional panels with [Huber contamination](#sec-huber). On the same 20 sources, ATT RMSE falls from 0.260 to 0.240 for 6.34M parameters (7.7%), from 0.262 to 0.251 for 21.45M (4.2%) and from 0.246 to 0.234 for 198M (4.7%). These reductions include the effect of training longer. Only the 78M warm start in @tbl-huber has a matched ordinary continuation.
+
+The 198M model takes 284 minutes for the continuation on the Intel Arc Pro B60, compared with 42 minutes for the 6.34M model. Its final RMSE is 2.3% lower (paired difference −0.00562, 95% interval −0.01729 to 0.00436).
+
+## Appendix F. Placebo benchmarks from Saha et al. (2026) {#sec-saha}
+
+@fig-saha extends [Figure 3c–d of Saha et al. (2026)](https://arxiv.org/pdf/2610.06751v2#page=4). All three benchmarks use continuous state-level outcomes. The [12 designs in Appendix D](https://arxiv.org/html/2610.06751v2#A4) differ in how states enter treatment.
+
+- **California.** We use observed cigarette sales in the 38 donor states. We select eight states at random to adopt together or 35 at random to adopt at different dates. In the staggered design, each selected state draws its adoption year independently and uniformly from the years after the pre-treatment period.
+- **Current Population Survey (CPS).** We cross three simulated outcomes (log wages, hours and unemployment rates) with three policies (minimum wage, abortion ban and open carry). For each combination, we regress final-year policy status on four estimated state factor loadings using logit. We draw states independently using the fitted probabilities. If more than ten qualify, we randomly retain ten. If none qualify, we draw ten at random from all states. Treatment covers the final ten years.
+- **Kansas.** We simulate quarterly log GDP per capita for 50 states. One state receives treatment for the final 16 quarters. Its selection probability is proportional to the logistic function of half the sum of its standardized intercept and three standardized factor loadings.
+
+The authors’ [original draws](https://github.com/jacobf18/MatrixFormer/blob/f19471082ce791cbbcea7c53f35d58c3178a327c/experiments/DATA.md#frozen-tabular-and-causal-bundles) are unavailable. We apply their [scoring code](https://github.com/jacobf18/MatrixFormer/tree/f19471082ce791cbbcea7c53f35d58c3178a327c/experiments/empirical/causal) to the frozen, warm and cold networks on the same 3,000 new draws. For each draw we compute RMSE across hidden cells and the absolute error in the estimated ATT. We average each measure over draws and weight designs equally within each benchmark.
+
+```{python}
+#| label: fig-saha
+#| fig-cap: "Extension of Saha et al. (2026), Figure 3c–d. The first nine rows reproduce their published estimates. Below the line, Frozen is the starting checkpoint for the warm start. All three rows use the same 1,000 California assignments, 1,800 CPS simulations and 200 Kansas simulations. Errors are in packs per person, standardized labor market outcomes and log GDP per person, respectively. Each column has its own scale."
+#| fig-alt: "Cell RMSE and mean absolute ATT error for nine published methods and three networks evaluated on new draws. Warm and frozen have similar ATT errors in California and the CPS. Frozen has lower ATT error in Kansas."
+# Values within each measure follow California, CPS, Kansas. Original scores
+# are from Figure 3 of arXiv 2610.06751v2. New scores average three fits.
+plt.rcParams['font.size']=12
+saha_rows = [
+    ("MatrixFormer",   [11.70, 0.532, 0.027, 2.90, 0.093, 0.014]),
+    ("SDiD",           [13.07, 0.539, 0.030, 4.19, 0.096, 0.019]),
+    ("Synth",          [17.79, 0.597, 0.040, 5.02, 0.127, 0.031]),
+    ("DiD",            [18.52, 0.606, 0.086, 6.69, 0.147, 0.079]),
+    ("SoftImpute",     [16.47, 0.548, 0.059, 4.66, 0.103, 0.051]),
+    ("K-NN",           [18.76, 0.582, 0.071, 4.73, 0.128, 0.064]),
+    ("HyperImpute",    [14.85, 0.576, 0.030, 3.52, 0.131, 0.016]),
+    ("T-learner",      [16.05, 0.568, 0.052, 3.65, 0.117, 0.041]),
+    ("CausalPFN",      [14.74, 0.558, 0.033, 3.33, 0.109, 0.210]),
+    ("Frozen",         [11.57292177, 0.53037957, 0.02376134, 2.80504259, 0.09284384, 0.01058251]),
+    ("Warm start",     [11.49136250, 0.51751578, 0.02443222, 2.81890027, 0.09289334, 0.01225659]),
+    ("Cold start",     [12.14247324, 0.52443255, 0.05197216, 3.21548717, 0.09524162, 0.04429766]),
+]
+fig,axes=plt.subplots(2,3,figsize=(9.25,9.72))
+fig.subplots_adjust(left=.181,right=.994,top=.927,bottom=.012,wspace=.115,hspace=.285)
+y=np.arange(len(saha_rows),dtype=float)
+y[9:]+=.52
+colors=['#93aabb']*9+['#c6d6e3',green,'#ffbc7c']
+for r,title in enumerate(['(c)  Cell RMSE','(d)  Mean absolute ATT error']):
+    ytitle=axes[r,0].get_position().y1+.057
+    fig.text(.007,ytitle,title,size=13.6,weight='bold',va='center')
+    fig.text(.94,ytitle,'Lower is better',color=muted,size=11,ha='right',va='center')
+    for c,dataset in enumerate(['California','CPS','Kansas']):
+        ax=axes[r,c]
+        values=np.array([row[1][3*r+c] for row in saha_rows])
+        ax.set(xlim=(0,1.42),ylim=(len(saha_rows)+.06,-.65))
+        ax.axis('off')
+        ax.set_title(dataset,loc='center',size=11.8,weight='bold',pad=4,color=ink)
+        ax.barh(y,values/values.max(),height=.55,color=colors)
+        ax.axhline(8.76,color=line,lw=.85)
+        for i,(name,_) in enumerate(saha_rows):
+            color=ink if i<9 else colors[i]
+            if c==0:
+                ax.text(-.075,y[i],name,color=color,ha='right',va='center',size=11.2)
+            prec=(2 if c==0 else 3) + int(i>=9)
+            ax.text(1.42,y[i],f'{values[i]:.{prec}f}',color=color,
+                    ha='right',va='center',size=11.2)
+plt.show()
+```
+
+Relative to the frozen checkpoint, continued training barely changes mean absolute ATT error in California or the CPS and raises it by 15.8% in Kansas. In the CPS, cell RMSE falls in all nine designs. Almost all of the decline in cell mean squared error (99.5%) comes from smaller deviations around each panel’s mean error, which cancel when estimating the ATT.
+
+In this separate replication we average squared errors across fits when calculating standardized ATT RMSE. Continued training reduces RMSE by just 0.1% in both California and the CPS and raises it by 20% in Kansas.
+
+Both the CPS and Kansas designs allow selection on unobserved factors. All three benchmarks use continuous outcomes. They omit the indicators and counts that account for most of the simulated improvement in @fig-outcomes.

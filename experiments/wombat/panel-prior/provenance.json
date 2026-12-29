@@ -1,0 +1,33 @@
+{
+  "inputs_sha256": {},
+  "output_sha256": "a139bc7e2ac6d752ea1b72d97f0983a669688b0a956a5d3118cb48e5bc4d8f3f",
+  "original_code_sha256": {
+    "axis.toml": "80f74e5c8274d421620e6cc8044b5c5e36ccf17eeb6d6e7f3a7168b782b72794",
+    "axis_data.py": "1a6462c970c07855f55447cdc416e3c1c58a3ec84d4727b0f525b7a962dc3d20",
+    "model.py": "c0512a381ebd732de2424ce1c7414f3c606efdfd88b82777a66f28ae330c1e18",
+    "curriculum.py": "9d5e3d98f90cb9dcdd3db313c8879341e75879e77d966b64334ba6036ae9afb9",
+    "axis_train.py": "91065bc7a6d97f790b770a48fa1c7088749b36d0c9a0a74a600ce1125b1e0a9c",
+    "axis_score.py": "6b9cd07409124462632eee7e8ab0d969937254533c82f825f2fda53e41c67d0e",
+    "axis_results.py": "1160207b3ed52bcec62e2d413c970a738e88dd08d07d22e77b4c83a00a00eb59",
+    "archive.py": "7a22cb6dab02212f72f94fcc3b0de82b9eafbf47487c18817fb324d528a16bd1",
+    "exports.py": "2c6456f0811818f39cbd7bdb50fb802e55bb53d89302d52ac6eef2162fbdd3f6"
+  },
+  "native_code_sha256": {
+    "cold_train.py": "c0234b677d275ae1f28b1c163d62db26f8455f10b507ce9b0b63674b90a44ccb",
+    "cold_data.py": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015",
+    "design.py": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9",
+    "engine.py": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086",
+    "link_train.py": "1f71cf74106bd9a2f89df114e1430fba0089baf49ce236eb47c72d71acc73bd0",
+    "link_data.py": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109",
+    "scoring.py": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2",
+    "wombat_train.py": "83971e78abfbc92533f3bc0a2dbbc93d7aa817fb7c29ffb13f132df2d54a40f9"
+  },
+  "peak_learning_rates": {
+    "192": 0.0001,
+    "768": 3e-05
+  },
+  "mask_sha256": {
+    "7201": "4f03ed880809e6e5f3369f7b4c9e5fbe3eca0d1181b0fd9c0c7c0a7f785c5f3d",
+    "7202": "c02126f7c30eab4d77d5fb40797eebc770ab9e2434050993b069e16807c6c7be"
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "archive_files": {
+    "panel-ablation-plan/wombat_train.py": {
+      "original_sha256": "83971e78abfbc92533f3bc0a2dbbc93d7aa817fb7c29ffb13f132df2d54a40f9",
+      "archive_sha256": "83971e78abfbc92533f3bc0a2dbbc93d7aa817fb7c29ffb13f132df2d54a40f9"
+    },
+    "panel-ablation-plan/wombat_scale.py": {
+      "original_sha256": "eaf7f6802be6e10e335d1fc3204bc01151e5037c29b8f3a6aff29463c58ed0e1",
+      "archive_sha256": "eaf7f6802be6e10e335d1fc3204bc01151e5037c29b8f3a6aff29463c58ed0e1"
+    },
+    "panel-ablation-plan/wombat_eval.py": {
+      "original_sha256": "43e8b9047fbb5d408940efbbc8b117ad5a48fbcd3989136874c6fa50c49639de",
+      "archive_sha256": "43e8b9047fbb5d408940efbbc8b117ad5a48fbcd3989136874c6fa50c49639de"
+    },
+    "panel-ablation-plan/wombat_scale_summary.py": {
+      "original_sha256": "f4bc79136739c0a6834b7b42c585c4221ec77568e8456cbf71b008ca69a75f05",
+      "archive_sha256": "f4bc79136739c0a6834b7b42c585c4221ec77568e8456cbf71b008ca69a75f05"
+    },
+    "panel-ablation-plan/wombat_parity.py": {
+      "original_sha256": "5dea29a0b0973e94578d75aed9ceec8ea963ad29a6ec1c8875a735ff8a8970c7",
+      "archive_sha256": "5dea29a0b0973e94578d75aed9ceec8ea963ad29a6ec1c8875a735ff8a8970c7"
+    },
+    "panel-ablation-plan/link_data.py": {
+      "original_sha256": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109",
+      "archive_sha256": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109"
+    },
+    "panel-ablation-plan/link_train.py": {
+      "original_sha256": "1f71cf74106bd9a2f89df114e1430fba0089baf49ce236eb47c72d71acc73bd0",
+      "archive_sha256": "1f71cf74106bd9a2f89df114e1430fba0089baf49ce236eb47c72d71acc73bd0"
+    },
+    "panel-ablation-plan/link_synthetic.py": {
+      "original_sha256": "a37632c3ec46a32bc0e4ee3869b8b01b984676d936c5971038f93124aca70717",
+      "archive_sha256": "a37632c3ec46a32bc0e4ee3869b8b01b984676d936c5971038f93124aca70717"
+    },
+    "panel-ablation-plan/cold_train.py": {
+      "original_sha256": "c0234b677d275ae1f28b1c163d62db26f8455f10b507ce9b0b63674b90a44ccb",
+      "archive_sha256": "ae3cffafaaf753d268374e28e9562bdf4c062414f3c32a19925c2ea39318cd9f"
+    },
+    "panel-ablation-plan/cold_data.py": {
+      "original_sha256": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015",
+      "archive_sha256": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015"
+    },
+    "panel-ablation-plan/design.py": {
+      "original_sha256": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9",
+      "archive_sha256": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9"
+    },
+    "panel-ablation-plan/engine.py": {
+      "original_sha256": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086",
+      "archive_sha256": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086"
+    },
+    "panel-ablation-plan/full_observed.py": {
+      "original_sha256": "b43b0d9c944fd3532a5c11c7f2b00284fc65e8dac7618af777f4df998c7739e9",
+      "archive_sha256": "b43b0d9c944fd3532a5c11c7f2b00284fc65e8dac7618af777f4df998c7739e9"
+    },
+    "panel-ablation-plan/full_mf.py": {
+      "original_sha256": "e5a5d1b94f56c09a27840152123211b6983a4d9ea94f372260755365c4234dc5",
+      "archive_sha256": "e5a5d1b94f56c09a27840152123211b6983a4d9ea94f372260755365c4234dc5"
+    },
+    "panel-ablation-plan/scoring.py": {
+      "original_sha256": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2",
+      "archive_sha256": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2"
+    },
+    "wombat-long/train.py": {
+      "original_sha256": "348da0a5cfb6c1ce434641b6229f4cfcfaea8a1b1dd6fdfe72fb9cb54bb565c5",
+      "archive_sha256": "348da0a5cfb6c1ce434641b6229f4cfcfaea8a1b1dd6fdfe72fb9cb54bb565c5"
+    },
+    "wombat-long/guard.py": {
+      "original_sha256": "63d09abfc0d4488e61f5db7c181fa7f7dc5f07270343cf42efb1d51988d9a763",
+      "archive_sha256": "63d09abfc0d4488e61f5db7c181fa7f7dc5f07270343cf42efb1d51988d9a763"
+    },
+    "panel-ablation-plan/common.py": {
+      "original_sha256": "0275865e9a3f926d5cbbf739acecec7afb2fe962ea99150c18ba4f3dcb854c1a",
+      "archive_sha256": "449c8cd9f93f1709dd6d5598f5698adf1da99ed1158e59dcfb4dc78a90dd0852"
+    },
+    "panel-ablation-plan/full_data.py": {
+      "original_sha256": "8b11553e30635546cd5ce65a5ac13b0911c404d1fc344d40e4d9b8545262cc56",
+      "archive_sha256": "01c2bc5979ea9dc8a54d9101717082783b71e910b62687ca02f186f0d006cdfe"
+    },
+    "panel-ablation-plan/factorial_real.py": {
+      "original_sha256": "e1ac7ca438280eb5e37312b07b644a8efcc834e55f5195f1617eed4d804a69fd",
+      "archive_sha256": "9d629a00c92b363aded65ad4a4567218ee1757f3b507029e8942502fde798a0b"
+    },
+    "panel-pilot/reference/calibrate.py": {
+      "original_sha256": "502e3d5e4c7e4f4706dcb0607be7d09f0cb7f117a6a3e670b39bd3af92752cb4",
+      "archive_sha256": "ec5cfaed9e3152fbd4bb8fbdf6c5bc86b190eb6482df5188c449eb79d9a07f28"
+    },
+    "panel-pilot/reference/scaling_data.py": {
+      "original_sha256": "917eeb106246ad3fdc8a94db51b46298593791220a97c0af9420c2bf93bdd47c",
+      "archive_sha256": "3329f35f25a5eb96699b1504284755e5889bc0b69b54e2385880ea6c89b58eeb"
+    },
+    "panel-pilot/reference/train_probe.py": {
+      "original_sha256": "f7fb8752036fc6b25f97f07456f016afc30818f627a52e7958cdf45c4f328bd5",
+      "archive_sha256": "0f4bb86a2d6988d64a3d6a22bba39a57eeba9d7a913155588ba5e5d57d380005"
+    },
+    "panel-pilot/draws.py": {
+      "original_sha256": "2bdb69998edaef7357fc9d1e6e2fca399f1fe09faf1b361cd7599b3106f34100",
+      "archive_sha256": "82b7ac29c4b2a3fc2e3cf45e987ae6ad5e3e5d73f4cf667dd837f3db81700469"
+    },
+    "panel-pilot/prepare.py": {
+      "original_sha256": "e7fc55a2e613964835b2897ad5cdd59350a87152a980204813ff18276952dc1a",
+      "archive_sha256": "356cb6aec82e2ff9557a86e7a131ac05ef30d632c694aeec825c9d59413a753c"
+    },
+    "wombat-long/train198.py": {
+      "original_sha256": "3a191de0891aaf4a2b8e2ebeb10b23e3f7f1a5cd4f82bac47c7fdf28385dbc7a",
+      "archive_sha256": "3a191de0891aaf4a2b8e2ebeb10b23e3f7f1a5cd4f82bac47c7fdf28385dbc7a"
+    }
+  },
+  "config_sha256": {
+    "continuations.json": "dfee6c30e3186eb6e23a758bb8d9b56208692b51e3c33ae9aef15d7fe989bc61",
+    "fits.json": "57e0b0c05a83a2d2f101dedef2e4ba13fdb7703a96dbfc29d923044bc6e7b1ce",
+    "grid.json": "7d4c72dcf085bf993106302f846360cfd4961ac4b3cce4d8381ae1ce74a70148",
+    "large.json": "8e87ed79b2aa3c9b75debb23c44776dcccca6b8b45bfea985223bd7e18ad8c59",
+    "links.json": "e163d7397e9d8b6ec34c39406600a6c8fb838402dd913dd4031ef4c74eba9519"
+  },
+  "upstream": {
+    "tabular": "9c28633de0045bb51fc190a8941c12a8b7c3ac7d",
+    "TabImpute": "727574989ddebe71860141c9a8b9f6e7958e3cce"
+  },
+  "training_dependencies": {
+    "panel-ablation-plan/cold_train.py": "c0234b677d275ae1f28b1c163d62db26f8455f10b507ce9b0b63674b90a44ccb",
+    "panel-ablation-plan/cold_data.py": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015",
+    "panel-ablation-plan/cold_score.py": "35dfaf374d6c12cdd7ad97923eeb0badd4cf6d3a5c1860abf7851386bc36d706",
+    "panel-ablation-plan/design.py": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9",
+    "panel-ablation-plan/scoring.py": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2",
+    "panel-ablation-plan/engine.py": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086",
+    "panel-ablation-plan/cold-warm-grid.csv": "3141bfd2339550eee82923af6418fd72e0eafea0247c62fc74c80a670746c7d3",
+    "panel-pilot/weights/matrixformer/impute/config.json": "6981d286ef02b2c9261a8433ffb46a48a7fc68c65838e16895c6ad5888e7b07b",
+    "panel-pilot/reference/matrixformer/assets/checkpoints.json": "d3291a4272ba345ed4b86e884aa03455a002ce84db19ecb19d558fecb0c1646a",
+    "panel-ablation-plan/work/tabular-src/mcpfn/src/tabimpute/model/model_new_stable.py": "107836cc7278d2a6ec75746a7d1fe3acdab3f2aefac9812e92f047a88289fa3f",
+    "panel-ablation-plan/work/tabular-src/mcpfn/src/tabimpute/model/positional.py": "8ea855cb7a78a4dc4240022b2189315f9bd095cfcf34cb227614abf63627350a",
+    "panel-pilot/reference/train_probe.py": "f7fb8752036fc6b25f97f07456f016afc30818f627a52e7958cdf45c4f328bd5",
+    "panel-pilot/reference/scaling_data.py": "917eeb106246ad3fdc8a94db51b46298593791220a97c0af9420c2bf93bdd47c",
+    "panel-pilot/reference/matrixformer/_model.py": "c064fc494bf01075aeafd6e6fd807c07d499887245c5b671fefbbe71b1d57239",
+    "panel-pilot/reference/matrixformer/_inference.py": "22b250b6e51855a24bf5162bcaa8a035f5f3412987aa19ec5a6c50b3f8754d04",
+    "panel-pilot/reference/calibrate.py": "502e3d5e4c7e4f4706dcb0607be7d09f0cb7f117a6a3e670b39bd3af92752cb4",
+    "panel-pilot/reference/pypanelsim/__init__.py": "fee197a34adb109b256df0b60b0b0bf094caebb37b9942ad2d52e73d67394847",
+    "panel-pilot/reference/pypanelsim/__main__.py": "3bd9b86709405bf2d4ae680d0511bb9f84f7822bf955b88117149f0cf7d7a93b",
+    "panel-pilot/reference/pypanelsim/_immutable.py": "944e2fdbac612672f7d7cb519806f0d7d1833e0e2fc113e29c340efe69d3cf30",
+    "panel-pilot/reference/pypanelsim/_validation.py": "8baf2fafebcc76b901cc5f55670bf69fa7f759a9c6a47331904b4152dc752fdd",
+    "panel-pilot/reference/pypanelsim/assignments.py": "d7d6ab6e06d27676ea042c9fe63c22ccf6a637223b40157e2c0965d4d754fa67",
+    "panel-pilot/reference/pypanelsim/core.py": "10ca7c719a067dc9f75ce8f335d1408085aea4e8d3403e555ac2698ce2db28ee",
+    "panel-pilot/reference/pypanelsim/data.py": "2bd2ce78383621d16769b17f7438ff5d394cf985eb27c6c5e0df99b062c7f012",
+    "panel-pilot/reference/pypanelsim/designs/__init__.py": "099ab6f1c4d122bdf2358c2f4bc3263f318e14b1d3d9fec5cec22c2998da3173",
+    "panel-pilot/reference/pypanelsim/designs/_catalog.py": "12e94c97ec979f72c0b995f6b5c1e5d0332d8448221f7525b83dd364f69b77e0",
+    "panel-pilot/reference/pypanelsim/designs/att_dml.py": "9db25a4139d33d31f59fe6fa9da417e01621050d00c11ff78808cb7343cd0f3d",
+    "panel-pilot/reference/pypanelsim/designs/baker.py": "457541c346d36b40b560b70762d6449bdb78428dfc694531c236c91c037a3e0a",
+    "panel-pilot/reference/pypanelsim/designs/canonical.py": "ce06f70354e4a23149c38a997ad17d458fa7a5c72892bd04344ee77912b76918",
+    "panel-pilot/reference/pypanelsim/designs/ftest.py": "9ce10fbe525852163e7cf31284685d61cef5d7ef78fc749191f55a824a88aad8",
+    "panel-pilot/reference/pypanelsim/designs/gsynth.py": "0fd77ae90909dc2256e53997dbb3f17ff914fb5440ff40c3fa62353a971bc3cd",
+    "panel-pilot/reference/pypanelsim/designs/lepskii.py": "c3be3c1d24b67d7ea47369a42c5d750f8e04563ce12fb01bd8ac6fb4ae46001d",
+    "panel-pilot/reference/pypanelsim/designs/regression_compression.py": "b2eb0eb4d3d50d3e0a330fc601b11a6425fe0af442aa440073e528a1d739b3e3",
+    "panel-pilot/reference/pypanelsim/effects.py": "509957ee469d5d5a31805817ddaac81611410bd2e3f6599da0c5548045ddde41",
+    "panel-pilot/reference/pypanelsim/features.py": "f82d0c31663c1f8ee04174ca8c33ad6eb1a308339d1cf0faa3bd04d0762b80c7",
+    "panel-pilot/reference/pypanelsim/outcomes.py": "16524e4c723b6c877ba45f90e71b96365b946eedc3981518ed85fbf3f4c75ca0",
+    "panel-pilot/reference/pypanelsim/profiles.py": "8102ac0c812602b33a4abfc0daf267f163e531acb05d268d4120c3e2b7561243",
+    "panel-pilot/reference/pypanelsim/simulator.py": "a3968130870dc2e9adae8b6e060f58225af6b78786f01012feb41194e14c7ce4",
+    "panel-pilot/reference/pypanelsim/truth.py": "8584d0282c176eb5083289602682655caa8df430ded6c061767d54ba8226e242"
+  },
+  "synthetic_banks": {
+    "tune": "e706707cd5d8744d8e0d5b00cfb05d69bac1071195c37c27ee5e9cb471336717",
+    "dev": "7bd86674253e4ed82a87b3cf47f4eb9a2da0a39f0a0a5d0cdc0c4d3e3f93452d",
+    "holdout": "69a85cccccdb167e1d364e65a0f9aea8e5bae74d2039fc63e1fad8e1ea982828"
+  },
+  "assessment_banks": {
+    "synthetic": "69a85cccccdb167e1d364e65a0f9aea8e5bae74d2039fc63e1fad8e1ea982828",
+    "linked": "23d687ca3d56f0f3c8fbea7606faaf20ada5ba58e97733572fb45f1e6021a2c7",
+    "original25": "9dbd923bf55fadee3ff5a9a76016d552ec4b80ebb78261f69de466dfafde5a08"
+  },
+  "bank_indexes": {
+    "observed/index.json": "e948a26f708cfff79c137ac20da836eda8748a3016d263897ae17b55dba7aa73"
+  },
+  "completion": {
+    "1248": "7201 and 7202 only. Seed 7203 stopped before completion.",
+    "2880": "Canceled, excluded from all comparisons.",
+    "continuation": "Seed 7201 only. Fresh panels through epoch 100 for 6.34M, 78M and 198M. Replay through epoch 60 for 6.34M. Complete 198M scores only at epochs 50, 60, 70, 100."
+  }
+}

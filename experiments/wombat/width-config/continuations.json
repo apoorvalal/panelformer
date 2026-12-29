@@ -1,0 +1,244 @@
+[
+  {
+    "origin": {
+      "name": "w192-s7201",
+      "seed": 7201,
+      "width": 192,
+      "fp": "7d4c72dcf085bf993106302f846360cfd4961ac4b3cce4d8381ae1ce74a70148",
+      "weights": "d6fb19266818e85af976ee88adcb0e4e486e099c35fd9df0103dc90dddd6d823",
+      "resume": "2c22237d15ce611720674fe810eb5c55bd54fc2531b4a7429c523df84daee0f9",
+      "peak": 0.0001,
+      "lr": 5e-06,
+      "small": false,
+      "device50": "xpu",
+      "previous_step": 12500
+    },
+    "arm": "fresh",
+    "device": "xpu",
+    "torch": "2.13.0+xpu",
+    "numpy": "2.5.5",
+    "schedule": "fixed terminal rate",
+    "script": "348da0a5cfb6c1ce434641b6229f4cfcfaea8a1b1dd6fdfe72fb9cb54bb565c5",
+    "first_task": 50000,
+    "checkpoints": [
+      {
+        "epoch": 60,
+        "step": 15000,
+        "next_batch": 15000,
+        "sha": "4347b3f005743d163051f8be1cbd33b455c63c1f32c5cc002758c8e78950a647",
+        "state_sha": "96d3fa565d00e34b5f01d5ba8e8eeed2561d36ea51cd56bed778ae6889a20016",
+        "stream_hash": "a8c2b2edab5de5d9f1fb37e485ecacfee8d6dfbca10fda784feb3451b5c3d232",
+        "scoring_device": "xpu"
+      },
+      {
+        "epoch": 70,
+        "step": 17500,
+        "next_batch": 17500,
+        "sha": "b7e4f274122aa5b8a180908a97b51e65849011e7c3707a1d9fc0c7bd2a9a56f3",
+        "state_sha": "80c20e01cf15f411713d0f9fd4cb0f7b715a5841793ed4e0155f08572087169f",
+        "stream_hash": "9f32be46575a6c011a1aae80bde39e5e45cc76b8da5dbac37169202d68690aee",
+        "scoring_device": "xpu"
+      },
+      {
+        "epoch": 80,
+        "step": 20000,
+        "next_batch": 20000,
+        "sha": "f11c72ab0a6372d1464cf487c824dd33291923303a82714cc5336396250e2459",
+        "state_sha": "53eeedb89c1624cdc4ae57b00bec7278a103324222e0ab376d65b9e7d7e354a9",
+        "stream_hash": "080ac19708bd937b7f843a764050ad7f1787dd88bff69f71b2c745bc381a1f5e",
+        "scoring_device": "xpu"
+      },
+      {
+        "epoch": 90,
+        "step": 22500,
+        "next_batch": 22500,
+        "sha": "5002bf373dcb950b59f0ac1dd7b54830812da517001483f8bc63bc7c5e44396e",
+        "state_sha": "7bbccaad83b6ba33e2255b95922674027af8b743ffb24f22fbdda1936e0997c6",
+        "stream_hash": "a3849c95c892e448c4cdd3b90756ee08eea5df80c431682354e18305680dc8e3",
+        "scoring_device": "xpu"
+      },
+      {
+        "epoch": 100,
+        "step": 25000,
+        "next_batch": 25000,
+        "sha": "86b0a0c9d8ea86330584fea8f5572cfe2a2c656714293bb3a38d352d921b1883",
+        "state_sha": "2ad2685f497732924c53a5bac29fb54a2088eda9a1db72be8e6838c3ca06b3c4",
+        "stream_hash": "c3e80bbe2c2250df2a20fe1d80d77f5729c72853d4a523646e1a08aa175d7a0c",
+        "scoring_device": "xpu"
+      }
+    ]
+  },
+  {
+    "origin": {
+      "name": "scratch-0-7201",
+      "seed": 7201,
+      "width": 768,
+      "fp": "e163d7397e9d8b6ec34c39406600a6c8fb838402dd913dd4031ef4c74eba9519",
+      "weights": "06743df72d880a5f54e8932ee6b035770e37050fbc67048dcc396477f51d069f",
+      "resume": "70cdb4fd6187e52e857e47186554d185f7d407f4250159d334f083757ae6ead2",
+      "peak": 3e-05,
+      "lr": 1.5e-06,
+      "small": true,
+      "device50": "cuda",
+      "previous_step": 12500
+    },
+    "arm": "fresh",
+    "device": "cuda",
+    "torch": "2.13.0",
+    "numpy": "2.5.5",
+    "schedule": "fixed terminal rate",
+    "script": "348da0a5cfb6c1ce434641b6229f4cfcfaea8a1b1dd6fdfe72fb9cb54bb565c5",
+    "first_task": 50000,
+    "checkpoints": [
+      {
+        "epoch": 60,
+        "step": 15000,
+        "next_batch": 15000,
+        "sha": "1f6e06480172cc7eff6287858ac85a13ea8957bc6f87b20de867aada812d13e6",
+        "state_sha": "4be1874cd068118b3e707046c9ce49a4bf70fca1378aa230b1fa91f89a20ec01",
+        "stream_hash": "a8c2b2edab5de5d9f1fb37e485ecacfee8d6dfbca10fda784feb3451b5c3d232",
+        "scoring_device": "cuda"
+      },
+      {
+        "epoch": 70,
+        "step": 17500,
+        "next_batch": 17500,
+        "sha": "79915cb9a114bd30ccf201a361409ae1f4a1d2af74bb9da4bd8fa17a9256fa18",
+        "state_sha": "ef02b833884e67abd725322907edec2333a0a92527a0011746c027657b029cb0",
+        "stream_hash": "9f32be46575a6c011a1aae80bde39e5e45cc76b8da5dbac37169202d68690aee",
+        "scoring_device": "cuda"
+      },
+      {
+        "epoch": 80,
+        "step": 20000,
+        "next_batch": 20000,
+        "sha": "d8bb7890c12e48bbb1bce1d0dab25fd1d70e4a68ae567f1e94220f4343a7a494",
+        "state_sha": "834b3e0bf8567611936b9d0e94054792cfe20471d7f31aba812e43e78bef17bc",
+        "stream_hash": "080ac19708bd937b7f843a764050ad7f1787dd88bff69f71b2c745bc381a1f5e",
+        "scoring_device": "xpu"
+      },
+      {
+        "epoch": 90,
+        "step": 22500,
+        "next_batch": 22500,
+        "sha": "3325846ac9fa6d93fab3c47ff176e7a8fbee1f7c55ccd75e8a40c40f187634ac",
+        "state_sha": "9fd4f91ef0b69ec7a8127bca93c8c44629f711c6476ec70c84f665df0e1268a3",
+        "stream_hash": "a3849c95c892e448c4cdd3b90756ee08eea5df80c431682354e18305680dc8e3",
+        "scoring_device": "cuda"
+      },
+      {
+        "epoch": 100,
+        "step": 25000,
+        "next_batch": 25000,
+        "sha": "0a9714644b6d5832174c8580620716bb35a8e4632aabdc3b0eb587fee7c8d041",
+        "state_sha": "28d833125c3f3d1470440d8615ae54f4eb8d7e06bcc06e49c7b04fa2973536a0",
+        "stream_hash": "c3e80bbe2c2250df2a20fe1d80d77f5729c72853d4a523646e1a08aa175d7a0c",
+        "scoring_device": "cuda"
+      }
+    ]
+  },
+  {
+    "origin": {
+      "name": "w192-s7201",
+      "seed": 7201,
+      "width": 192,
+      "fp": "7d4c72dcf085bf993106302f846360cfd4961ac4b3cce4d8381ae1ce74a70148",
+      "weights": "d6fb19266818e85af976ee88adcb0e4e486e099c35fd9df0103dc90dddd6d823",
+      "resume": "2c22237d15ce611720674fe810eb5c55bd54fc2531b4a7429c523df84daee0f9",
+      "peak": 0.0001,
+      "lr": 5e-06,
+      "small": false,
+      "device50": "xpu",
+      "previous_step": 12500
+    },
+    "arm": "replay",
+    "device": "xpu",
+    "torch": "2.13.0+xpu",
+    "numpy": "2.5.5",
+    "schedule": "fixed terminal rate",
+    "script": "348da0a5cfb6c1ce434641b6229f4cfcfaea8a1b1dd6fdfe72fb9cb54bb565c5",
+    "first_task": 0,
+    "checkpoints": [
+      {
+        "epoch": 60,
+        "step": 15000,
+        "next_batch": 2500,
+        "sha": "f35201903bdec4ea3997d5df8c116b6ee0decb66326af7c97355fcf6966b6a1e",
+        "state_sha": "882f40261db4ebaf264e604277d90fe406345548a523987d75d94d0b573348f7",
+        "stream_hash": "9929eab456c2d586b903ff9577b1282ad9cc8737e77036e25d8f61624da6e918",
+        "scoring_device": "xpu"
+      }
+    ]
+  },
+  {
+    "origin": {
+      "name": "w1248-s7201",
+      "seed": 7201,
+      "width": 1248,
+      "fp": "8e87ed79b2aa3c9b75debb23c44776dcccca6b8b45bfea985223bd7e18ad8c59",
+      "weights": "2e5c2ff8f9eb9a498969e66276c423dabcd6f4eec5324559fc4c188960350ebc",
+      "resume": "9da077098a00468d7a5b4c3eaac6e460aa61814feb41effe6c3cda044a2f6f1e",
+      "peak": 3e-05,
+      "lr": 1.5e-06,
+      "small": false,
+      "device50": "cuda",
+      "previous_step": 12500
+    },
+    "arm": "fresh",
+    "device": "cuda",
+    "torch": "2.13.0",
+    "numpy": "2.5.5",
+    "schedule": "fixed terminal rate",
+    "script": "3a191de0891aaf4a2b8e2ebeb10b23e3f7f1a5cd4f82bac47c7fdf28385dbc7a",
+    "first_task": 50000,
+    "checkpoints": [
+      {
+        "epoch": 60,
+        "step": 15000,
+        "next_batch": 15000,
+        "sha": "5ce465710b8b18d741cdf30fdc23ebe762e636a4434734a25710477220a32a7f",
+        "state_sha": "7cceec916c47b0a14e83668d5f54c346b281d1689595d7760cea59dafd0abf03",
+        "stream_hash": "a8c2b2edab5de5d9f1fb37e485ecacfee8d6dfbca10fda784feb3451b5c3d232",
+        "scoring_device": "cuda"
+      },
+      {
+        "epoch": 70,
+        "step": 17500,
+        "next_batch": 17500,
+        "sha": "6397a2b8733be484e006480b2b92e34a7fcfe1d10e447fec36910121426f5b7b",
+        "state_sha": "b18e8bd459d82707fc3b1b4bce4e8482cd6f0d8ffdddbbf05210823c8eaa5738",
+        "stream_hash": "9f32be46575a6c011a1aae80bde39e5e45cc76b8da5dbac37169202d68690aee",
+        "scoring_device": "cuda"
+      },
+      {
+        "epoch": 80,
+        "step": 20000,
+        "next_batch": 20000,
+        "sha": "9772c752bf3651b5960453b631175986efb2250962c4290fad07a4530f0f8afe",
+        "state_sha": "6169a60cf806ab60e72c5e302709845dfa593e7ba959a5b8368f9cf7d9637527",
+        "stream_hash": "080ac19708bd937b7f843a764050ad7f1787dd88bff69f71b2c745bc381a1f5e",
+        "scoring_device": null,
+        "scoring_status": "stopped"
+      },
+      {
+        "epoch": 90,
+        "step": 22500,
+        "next_batch": 22500,
+        "sha": "d67fd9da391fd0297c59bae2fd653bf580d4dda56835f14a2391bae34330f7dc",
+        "state_sha": "6f9b3e208b72e8060dd4a45d22af9891e4cda358525fdcacba53e66b32738f4f",
+        "stream_hash": "a3849c95c892e448c4cdd3b90756ee08eea5df80c431682354e18305680dc8e3",
+        "scoring_device": null,
+        "scoring_status": "cancelled"
+      },
+      {
+        "epoch": 100,
+        "step": 25000,
+        "next_batch": 25000,
+        "sha": "859ae3ed1132887469dcf72025a33983318e69c7c7af776203b8f0cb7a950600",
+        "state_sha": "80a4d06af48dd46b9207a53f60ded652491a1146f1ce5de01c2daef055a0d2c5",
+        "stream_hash": "c3e80bbe2c2250df2a20fe1d80d77f5729c72853d4a523646e1a08aa175d7a0c",
+        "scoring_device": "cuda"
+      }
+    ]
+  }
+]

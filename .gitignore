@@ -10,3 +10,19 @@ __pycache__/
 dist/
 build/
 runs/
+# Keep replication inputs and generated case records outside the checkout.
+work/
+inputs/
+private/
+checkpoints/
+*.npz
+*.npy
+*.parquet
+*.rda
+*.dta
+*.pkl
+*.ckpt
+*.so
+*.zip
+.env
+.env.*

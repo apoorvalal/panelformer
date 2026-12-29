@@ -1,0 +1,132 @@
+"""Panel imputation with the pretrained Qwen2.5-0.5B base transformer.
+
+Use calendar positions for dates and one common position for exchangeable units.
+The only part of Y exposed to the network is the observed untreated submatrix.
+"""
+from pathlib import Path
+import hashlib, json, math
+import numpy as np
+import torch
+from torch import nn
+from safetensors import safe_open
+from transformers import Qwen2Config,Qwen2Model
+
+ROOT=Path(__file__).resolve().parent
+WEIGHTS=ROOT/'base/model.safetensors'
+SHA='88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342'
+K=64
+
+def inputs(y,w,device):
+    y=np.asarray(y,dtype=np.float64)
+    w=np.asarray(w)
+    if y.ndim!=3 or y.shape!=w.shape or not np.isin(w,[0,1]).all():
+        raise ValueError("Expected B x N x T observations and a binary mask")
+    w=w.astype(bool)
+    visible=(~w)&np.isfinite(y)
+    values=np.where(visible,y,0.)
+    # A deterministic order avoids order-dependent BF16 attention sums.
+    # Keys contain only the calendar, missingness and visible values.
+    order=np.lexsort(np.concatenate([values,visible,w],axis=2).transpose(2,0,1),axis=1)
+    unsort=order.argsort(axis=1)
+    visible,values,w=[np.take_along_axis(a,order[:,:,None],axis=1) for a in (visible,values,w)]
+    count=visible.sum(1,keepdims=True)
+    n=visible.sum((1,2),keepdims=True)
+    if (n==0).any():
+        raise ValueError('No visible observations in a panel')
+    center=values.sum((1,2),keepdims=True)/n
+    global_sd=np.sqrt(np.square(np.where(visible,values-center,0.)).sum((1,2),keepdims=True)/n)
+    global_sd=np.where(global_sd<1e-8,1.,global_sd)
+    col=np.where(count>0,values.sum(1,keepdims=True)/count.clip(1),center)
+    delta=np.where(visible,values-col,0.)
+    sd=np.sqrt((delta**2).sum(1,keepdims=True)/count.clip(1))+1e-16
+    z=delta/sd
+    # A period with no visible donor falls back to the visible panel scale.
+    sd=np.where(count>0,sd,global_sd)
+    observed=visible.astype(np.float64)
+    lengths=observed.sum(2,keepdims=True).clip(1)
+    anchor=z.sum(2,keepdims=True)/lengths
+    B,N,T=z.shape
+    # Cosine coordinates of all dates. Extra dates still contribute when T>K.
+    basis=np.cos((np.arange(T)[:,None]+.5)*np.arange(K)*np.pi/T)
+    basis[:,T:]=0.
+    basis[:,1:]*=math.sqrt(2)
+    moments=z@basis/math.sqrt(T)
+    rows=np.concatenate([moments,observed@basis/math.sqrt(T),w@basis/math.sqrt(T),
+                         anchor,observed.mean(2,keepdims=True),
+                         w.mean(2,keepdims=True),np.sqrt((z*z).sum(2,keepdims=True)/lengths)],axis=2)
+    # Summarize the visible donor histories at each date without unit IDs.
+    cov=z.transpose(0,2,1)@moments/count.clip(1).transpose(0,2,1)
+    dates=np.concatenate([np.broadcast_to(basis,(B,T,K)),cov,observed.transpose(0,2,1)@moments/N,
+         ((col-center)/global_sd).transpose(0,2,1),(sd/global_sd).transpose(0,2,1),
+         observed.mean(1)[:,:,None],w.mean(1)[:,:,None]],axis=2)
+    def tensor(a):
+        return torch.from_numpy(np.ascontiguousarray(a,dtype=np.float32)).to(device)
+    return (tensor(rows),tensor(dates),tensor(anchor),torch.as_tensor(unsort,device=device)),col,sd,global_sd
+
+class PanelQwen(nn.Module):
+    def __init__(self,pretrained=True):
+        super().__init__()
+        torch.use_deterministic_algorithms(True)
+        cfg=Qwen2Config.from_json_file(str(ROOT/'base/config.json'))
+        assert (cfg.num_hidden_layers,cfg.hidden_size,cfg.num_attention_heads,cfg.num_key_value_heads)==(24,896,14,2)
+        cfg._attn_implementation='sdpa'
+        cfg.vocab_size=1
+        cfg.use_cache=False
+        cfg.pad_token_id=None
+        self.backbone=Qwen2Model(cfg)
+        self.backbone.embed_tokens=None
+        if pretrained:
+            with WEIGHTS.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==SHA
+            with safe_open(WEIGHTS,framework='pt',device='cpu') as f:
+                state={k.removeprefix('model.'):f.get_tensor(k) for k in f.keys() if k!='model.embed_tokens.weight'}
+                self.backbone.load_state_dict(state,strict=True)
+        for layer in self.backbone.layers:
+            layer.self_attn.is_causal=False
+        h=cfg.hidden_size
+        def mapper():
+            return nn.Sequential(nn.Linear(3*K+4,h),nn.LayerNorm(h))
+        self.unit_map=mapper()
+        self.date_map=mapper()
+        self.head_norm=nn.LayerNorm(h)
+        self.unit_head=nn.Linear(h,K+1)
+        self.date_head=nn.Linear(h,K+1)
+        for head in [self.unit_head,self.date_head]:
+            nn.init.normal_(head.weight,std=.002)
+            nn.init.zeros_(head.bias)
+
+    def contextualize(self,embeds,t):
+        length=embeds.shape[1]
+        pos=torch.arange(1,length+1,device=embeds.device)
+        pos=torch.where(pos<=t,pos,0)[None,:]
+        return self.backbone(inputs_embeds=embeds,position_ids=pos,
+                  attention_mask={'full_attention':None},is_causal=False,use_cache=False).last_hidden_state
+
+    def forward(self,rows,dates,anchor,unsort):
+        t=dates.shape[1]
+        x=torch.cat([self.date_map(dates),self.unit_map(rows)],dim=1)*.025
+        h=self.head_norm(self.contextualize(x,t).float())
+        u=self.unit_head(h[:,t:])
+        d=self.date_head(h[:,:t])
+        correction=u[:,:,1:]@d[:,:,1:].transpose(1,2)/math.sqrt(K)
+        pred=anchor+correction.float()+u[:,:,:1].float()+d[:,:,:1].transpose(1,2).float()
+
+        return pred.gather(1,unsort[:,:,None].expand_as(pred))
+
+    @torch.inference_mode()
+    def predict_numpy(self,y,mask):
+        single=np.ndim(y)==2
+        x=np.asarray(y)[None] if single else np.asarray(y)
+        w=np.asarray(mask)[None] if single else np.asarray(mask)
+        device=next(self.parameters()).device
+        args,col,sd,_=inputs(x,w,device)
+        with torch.autocast(device.type,dtype=torch.bfloat16,enabled=device.type!='cpu'):
+            pred=self(*args)
+        result=pred.float().cpu().numpy()*sd+col
+        if not np.isfinite(result).all():raise FloatingPointError('Nonfinite prediction')
+        return result[0] if single else result
+
+def load_checkpoint(path,device):
+    p=Path(path)
+    net=PanelQwen(pretrained=False)
+    net.load_state_dict(torch.load(p,map_location='cpu',weights_only=True,mmap=True),strict=True)
+    return net.to(device).eval()

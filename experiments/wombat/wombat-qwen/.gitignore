@@ -1,0 +1,13 @@
+# Local private outputs and downloaded model files.
+/base/**/*.safetensors
+/base/**/*.part
+/base/**/model.safetensors.index.json
+/pilot*/
+/runs/
+/eval/
+/*.csv
+/*.log
+/*.lock
+/*.json
+/*.tmp
+/PAUSE

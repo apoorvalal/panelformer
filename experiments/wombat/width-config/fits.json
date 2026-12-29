@@ -1,0 +1,184 @@
+[
+  {
+    "width": 48,
+    "seed": 7201,
+    "peak_lr": 3e-05,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "455d2f9daebdeaed4b09564bd58a055bae0bb20e3358fe4fa06822472dd84a73",
+    "scoring_device": {
+      "synthetic": "xpu",
+      "published": "xpu",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 48,
+    "seed": 7202,
+    "peak_lr": 3e-05,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "8e5a658614c40dc8c2a8d1c9452d17ef437e521b022bb0c3e64d66c9bbf8009b",
+    "scoring_device": {
+      "synthetic": "xpu",
+      "published": "xpu",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 48,
+    "seed": 7203,
+    "peak_lr": 3e-05,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "a040c48cbe6e1eb797a6bb9073633db2743e638fba84dd29d86c0ddf6403b4de",
+    "scoring_device": {
+      "synthetic": "xpu",
+      "published": "xpu",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 192,
+    "seed": 7201,
+    "peak_lr": 0.0001,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "d6fb19266818e85af976ee88adcb0e4e486e099c35fd9df0103dc90dddd6d823",
+    "scoring_device": {
+      "synthetic": "xpu",
+      "published": "xpu",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 192,
+    "seed": 7202,
+    "peak_lr": 0.0001,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "0616575aac8dea0d320c02719ccf350a60d5a0b43a197f453c8b950d39e9c90e",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 192,
+    "seed": 7203,
+    "peak_lr": 0.0001,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "494bef0c006dadab51eadd74f5a7b533bed8ef2e82ea8fd9c8164c1f4a93f538",
+    "scoring_device": {
+      "synthetic": "xpu",
+      "published": "xpu",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 384,
+    "seed": 7201,
+    "peak_lr": 0.0001,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "6d3cb43939258c914b6e376391826c4dae079d4ffb849d15c4ceaae1aeb07d0e",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 384,
+    "seed": 7202,
+    "peak_lr": 0.0001,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "622834286aa56ce621aec521283694df12bdadfff192a30c20cf6c4fbb5f0b9a",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 384,
+    "seed": 7203,
+    "peak_lr": 0.0001,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "8c65457db80f73caae8b99af0df1df1fc08eae1d7d9eef7128672cb49d5d539e",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 768,
+    "seed": 7201,
+    "peak_lr": 3e-05,
+    "device": "cuda",
+    "small": true,
+    "state_dict_sha256": "06743df72d880a5f54e8932ee6b035770e37050fbc67048dcc396477f51d069f",
+    "scoring_device": {
+      "synthetic": "archive",
+      "published": "archive",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 768,
+    "seed": 7202,
+    "peak_lr": 3e-05,
+    "device": "cuda",
+    "small": true,
+    "state_dict_sha256": "a62c095efdb8b70d9267f6319ea49f54043996e6b5471e6a304852ece7028150",
+    "scoring_device": {
+      "synthetic": "archive",
+      "published": "archive",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 768,
+    "seed": 7203,
+    "peak_lr": 3e-05,
+    "device": "xpu",
+    "small": false,
+    "state_dict_sha256": "ee4586e3d29b6596d43c13c70c77a244ce5dc30e38cfdffadb7d65086c206a2f",
+    "scoring_device": {
+      "synthetic": "archive",
+      "published": "archive",
+      "extension": "xpu"
+    }
+  },
+  {
+    "width": 1248,
+    "seed": 7201,
+    "peak_lr": 3e-05,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "2e5c2ff8f9eb9a498969e66276c423dabcd6f4eec5324559fc4c188960350ebc",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "cuda"
+    }
+  },
+  {
+    "width": 1248,
+    "seed": 7202,
+    "peak_lr": 3e-05,
+    "device": "cuda",
+    "small": false,
+    "state_dict_sha256": "7209f3f94d56f3b2ac01ff7f1077386d1a1c5773deaef653e9b6bf07ef7a11db",
+    "scoring_device": {
+      "synthetic": "cuda",
+      "published": "cuda",
+      "extension": "cuda"
+    }
+  }
+]

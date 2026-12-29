@@ -1,0 +1,81 @@
+{
+  "masks_and_provenance": {
+    "cohort/lock.json": "32d51adeacdf81c390ce7f34d4736b6729e22492da622555f05c1b0aefca688b",
+    "cohort/manifest.csv": "17a13f8f97eebda97541680b654a491a5ed3f9f0a655b7b47d314ea2f7368ca8",
+    "cohort/selection.csv": "bdc1c484fa1db07cb9e98a2074caa86657a35d9c371cafe813870b5084708ea6",
+    "prior-lock.json": "3f69ce1d7072a723e75b933a0b9ae0049dce02c6c07879ad13294cd5a6ca3840",
+    "test-failures.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "test-lock.json": "1053513e74463493148940cdfb3b9fb9dff996c9253cb5d0d21ed1bce8c2bc1c",
+    "validation-lock.json": "a39d8b1196f351406d339f36a7a5e83d43903b4af2a3c2fd360473321ed82670"
+  },
+  "panelformer_base": "03d20ab166fc6e277e5bec5ada541308bb1fc11e",
+  "plan_sha256": "3704123da2cbbde3b80f6909b6547bea28264095bb8cf01e2aba52eda841691f",
+  "portable_locks": {
+    "prior-lock.json": "c1638494226b410c9dcaedf8192762daf27449dc1b668a8a4ed74d63350ab7d7",
+    "test-lock.json": "f94e141f64614feb241739a09bc70a97e97327ba136ecf5540dc8b5ac96b3599",
+    "validation-lock.json": "0f3d9bb39f6d1fac668c9333ad53d8120bf247fdf86c50c1861a9f549e319e82"
+  },
+  "public": {
+    "requirements.txt": "dfafc07254df70ccd185525b7d85d12bb5c794dd22ff06ca4bc74b39022b464c",
+    "selection-flow.csv": "4efc19691e703a6526bf6044c9ef7a9453630b4ffb8bd71ae244926396b72e30",
+    "test-roster.csv": "7b22dd39fb5cee81396af5dd86d5656ae47aa2b29a0f0cfba4d9f7e1b2c873ea"
+  },
+  "pypanelsim": "9ce7eaf1c67ef4f3a07d6cf7650a5dfbe866f251",
+  "reused": {
+    "panel-ablation-plan/cold_data.py": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015",
+    "panel-ablation-plan/common.py": "449c8cd9f93f1709dd6d5598f5698adf1da99ed1158e59dcfb4dc78a90dd0852",
+    "panel-ablation-plan/design.py": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9",
+    "panel-ablation-plan/engine.py": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086",
+    "panel-ablation-plan/full_data.py": "01c2bc5979ea9dc8a54d9101717082783b71e910b62687ca02f186f0d006cdfe",
+    "panel-ablation-plan/full_observed.py": "b43b0d9c944fd3532a5c11c7f2b00284fc65e8dac7618af777f4df998c7739e9",
+    "panel-ablation-plan/link_data.py": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109",
+    "panel-ablation-plan/link_synthetic.py": "a37632c3ec46a32bc0e4ee3869b8b01b984676d936c5971038f93124aca70717",
+    "panel-ablation-plan/scoring.py": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2",
+    "panel-pilot/draws.py": "82b7ac29c4b2a3fc2e3cf45e987ae6ad5e3e5d73f4cf667dd837f3db81700469",
+    "panel-pilot/prepare.py": "356cb6aec82e2ff9557a86e7a131ac05ef30d632c694aeec825c9d59413a753c",
+    "panel-pilot/reference/calibrate.py": "ec5cfaed9e3152fbd4bb8fbdf6c5bc86b190eb6482df5188c449eb79d9a07f28"
+  },
+  "sha256": {
+    "panel-ablation-plan/build_warm_mc.sh": "121efe7a9183352af26815406b98a3dc893e63a961ffc16355ecdea44eb9aa84",
+    "panel-ablation-plan/draw_simulations.py": "3432a439d8e8f0efb3dc22890e1093777056c69295c462ae4939d61cfe5521b7",
+    "panel-ablation-plan/full_classical.py": "2ed97bb69dd51504b7cdbec7bac816efaa761597d080bd0910f6c081af996c0b",
+    "panel-ablation-plan/goal_bench.py": "3ebd9271cae8b4c7a53ef0c8423c90a18f4f1c85ae1c272ae3ffb9d9f9df4929",
+    "panel-ablation-plan/observed_did.py": "de143d3b37e87776aabc2192e2bdbfe8f79d1d58562069b5ca04e0a92772b4c6",
+    "panel-ablation-plan/observed_mc.py": "38cc502a6e69d71fa75abc7d0c0e6c27a70aa87d94c1dffdc84c04aa5e25309d",
+    "panel-ablation-plan/observed_synth.py": "c521bf98a5b9fd58ec1adfec807426089f5bed678eaf97efc6d1989d7bb0df7f",
+    "panel-ablation-plan/recipe.sh": "6007919daf657d3e22ff890df113c5de485ca74a4ad0ee4d76edbda304f7f46c",
+    "panel-ablation-plan/retry_synth.py": "014ef250020bc8200ea50aae3248a068bea2312af9e2990d8194977da1e5fe18",
+    "panel-ablation-plan/revision_test/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "panel-ablation-plan/revision_test/bank.py": "a36ee2ebecbed69799179ec80e693e3d99603bd6f2a6727afa0e12349229e11e",
+    "panel-ablation-plan/revision_test/classical.py": "51f8b1268b42000da2cc8f3c253b52506a604bdef91c06eec642e76665842b89",
+    "panel-ablation-plan/revision_test/cohort.py": "640018b03f8b977c6b705eaddefb35d4f67e3f92c30d0de75af191ab97dc8c47",
+    "panel-ablation-plan/revision_test/cohort_add.py": "750ed4cc19b14647d6cc30a1f709b2a551824d1425934ecf65734028821ceb1a",
+    "panel-ablation-plan/revision_test/cohort_ledger.py": "031fdbd17e14eb073326f4002b95270405b2604354d07eb2aa04cd33a54fd983",
+    "panel-ablation-plan/revision_test/extra_estimators.md": "5fa4b253e6697ba4d0aea5ece3c84a9c9c62d76a3b4423ecef29a0f39f9e6e36",
+    "panel-ablation-plan/revision_test/extra_estimators.py": "c03869b6e6449730e20e2ea9485c30b3d22b009474727ee4a445c02bf36ce324",
+    "panel-ablation-plan/revision_test/lock_test.py": "014290fc6bd57784f4ee9420d018f908bc541d1f9b2b2debf8d2fa1bd96307e2",
+    "panel-ablation-plan/revision_test/networks.py": "342a43018a0a2a2c53a205131e397e63445e58f8fc75697f649bf2ae0679b2a2",
+    "panel-ablation-plan/revision_test/protocol.md": "c47f750d5194052da46e684e96b4ee01072a5053c9999d545b0b435b37015afc",
+    "panel-ablation-plan/revision_test/report.py": "3fc09335a8054165b1d6ade7fb1401149f118282ad94162b4f6dcfcf121826ac",
+    "panel-ablation-plan/revision_test/simulation.py": "77ad275e167c16c4d42945f6357d183b254c0e0311bad1f5b5d9426064546f1b",
+    "panel-ablation-plan/revision_test/test_extra_estimators.py": "667bcd6074fb54ac30bee51ab456476997ea8d144d48a00696f2e3d54ad7ecb5",
+    "panel-ablation-plan/revision_test/test_networks.py": "4e459b7794a0981e1bc85a41efdd2557c2a78039debab5bcbcf4eb3819e7889f",
+    "panel-ablation-plan/revision_test/test_protocol.py": "419a21eea075cba4d5299ba61c24032876ff5d7fb7dad68c0697939f6d483db6",
+    "panel-ablation-plan/test_archive.py": "1c717357b06bf80bd140e91a7c28b960e47d50f335bee71b91040b0142f840df",
+    "panel-ablation-plan/warm_assignment.py": "63a549e5b454c831f1eb99c4b7794bb635ecfbe1c56cd75df5fb810afa78c723",
+    "panel-ablation-plan/warm_classical.py": "1cc2fe2f35a537c91984d024d1a503e426a34ed5286ca2319b018b6a58b0f022",
+    "panel-ablation-plan/warm_donors.py": "16862d6699238e69edea709f84b7a6fc64236b98eb5c3f5b7bf503d2ff1fbb6b",
+    "panel-ablation-plan/warm_mc.cpp": "ee06e84c6104000938125ee5f4c32d2b1b52007a40823b311ead6db13b436516"
+  },
+  "synthetic_input_scores_sha256": {
+    "cold": "279ef757cf0244b950252ede664e440447497a1bb14365090be74cf6d7b669ed",
+    "continuous": "d843bebbca8156f7d94425f62d5d4d7493577bbe8c0e95fcafc3d82b6d2b4323",
+    "did": "860cd1e1fb79da20222f5b759be0f065b388506a2d9fa85513f96bbc74adcf7a",
+    "frozen": "f9fbf4119019673a439599adc01f896a70b37289aff581dfec17cbceb5df8aba",
+    "huber": "d675f9a9aadfb2ddd70a3e7261139dbf479ab1a730fa3586f0f2378ae7ec2bc3",
+    "mc": "165c33eafde7c49810c32779ff7e88ececdfcedc6ba1c0f4e944f59bfb95d1d9",
+    "original": "86ff869a2bebdebbb8818a1a22c581cb7c20b653e2aca80000db76a8ec183fc6",
+    "synth": "046a4c8647c6fe0fd549720dd2df76ac5f58e8c5e9d7b8446639ca2034d23680",
+    "warm": "9fe4ef50c6443fd3595b15527ebee016019f48b3829e697acacd1092a23ad877"
+  }
+}

@@ -1,0 +1,14 @@
+/panel-ablation-plan/work/
+/wombat-long/eval/
+/wombat-long/report/
+/plots/
+/runs/
+*.safetensors
+*.safetensors.index.json
+*.pt
+*.npz
+*.npy
+*.part
+*.lock
+*-guard.json
+__pycache__/

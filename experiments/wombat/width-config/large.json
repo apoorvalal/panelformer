@@ -1,0 +1,91 @@
+{
+  "widths": [
+    1248,
+    2880
+  ],
+  "seeds": [
+    7201,
+    7202,
+    7203
+  ],
+  "steps": 12500,
+  "panels_per_update": 4,
+  "objective": "cell",
+  "pilot_steps": 800,
+  "rates": [
+    3e-05,
+    0.0001,
+    0.0002
+  ],
+  "tune": "e706707cd5d8744d8e0d5b00cfb05d69bac1071195c37c27ee5e9cb471336717",
+  "pilot_seed": 7291,
+  "checkpoint_steps": [
+    250,
+    500,
+    1250,
+    2500,
+    6250,
+    12500
+  ],
+  "configs": [
+    {
+      "attention_dropout": 0.0,
+      "drop_path_rate": 0.0,
+      "embedding_dropout": 0.0,
+      "embedding_size": 1248,
+      "ffn_dropout": 0.0,
+      "mlp_hidden_size": 2496,
+      "num_attention_heads": 26,
+      "num_cls": 12,
+      "num_layers": 8,
+      "num_outputs": 5000,
+      "positional_damping_factor": 0.1,
+      "residual_scale_init": 1.0,
+      "rms_norm_eps": 1e-06,
+      "rope_base": 10000.0,
+      "rope_fraction": 0.5,
+      "use_absolute_positional_embeddings": false,
+      "use_rope": true
+    },
+    {
+      "attention_dropout": 0.0,
+      "drop_path_rate": 0.0,
+      "embedding_dropout": 0.0,
+      "embedding_size": 2880,
+      "ffn_dropout": 0.0,
+      "mlp_hidden_size": 5760,
+      "num_attention_heads": 60,
+      "num_cls": 12,
+      "num_layers": 8,
+      "num_outputs": 5000,
+      "positional_damping_factor": 0.1,
+      "residual_scale_init": 1.0,
+      "rms_norm_eps": 1e-06,
+      "rope_base": 10000.0,
+      "rope_fraction": 0.5,
+      "use_absolute_positional_embeddings": false,
+      "use_rope": true
+    }
+  ],
+  "links": "e163d7397e9d8b6ec34c39406600a6c8fb838402dd913dd4031ef4c74eba9519",
+  "files": {
+    "cold_train.py": "c0234b677d275ae1f28b1c163d62db26f8455f10b507ce9b0b63674b90a44ccb",
+    "cold_data.py": "ddf8cbbe6d8b596841c3fe8ed075e8d6259bdc02282a38c0cf4cb5b2e5c05015",
+    "design.py": "86eeac8cb1665ade2e001693ac5b0e6590b1e94a2af2fb2fecf6bd9817aecac9",
+    "engine.py": "9ad916ce4e18c3cd2328a3c0e083518290a635dc3f9e14285a158a0a076fb086",
+    "link_train.py": "1f71cf74106bd9a2f89df114e1430fba0089baf49ce236eb47c72d71acc73bd0",
+    "link_data.py": "7a9bb2c7aa7048793f497cd39c8c583f9f19a7f6d95485c572869d692fcae109",
+    "scoring.py": "bd75919e49d4f408c4532b49348444fcbdd2bd2e5ee75bca0d6b3bdab9ce6cd2",
+    "wombat_train.py": "83971e78abfbc92533f3bc0a2dbbc93d7aa817fb7c29ffb13f132df2d54a40f9"
+  },
+  "parent": "7d4c72dcf085bf993106302f846360cfd4961ac4b3cce4d8381ae1ce74a70148",
+  "driver": "eaf7f6802be6e10e335d1fc3204bc01151e5037c29b8f3a6aff29463c58ed0e1",
+  "parameters": {
+    "1248": 198030176,
+    "2880": 1016305184
+  },
+  "accumulation": {
+    "1248": "original",
+    "2880": "four microbatches of one panel"
+  }
+}

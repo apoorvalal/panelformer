@@ -1,0 +1,7 @@
+steps = 1250
+seeds = [7201, 7202]
+widths = [192, 768]
+arms = ["old", "dependence", "fitted"]
+saves = [250, 500, 1000, 1250]
+seed = 264127
+profiles = 7
